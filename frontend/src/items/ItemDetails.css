@@ -185,3 +185,8 @@
 .details__show-all {
     align-self: center;
 }
+
+.details__chart-skeleton {
+    aspect-ratio: 600 / 220;
+    border-radius: var(--radius-md);
+}

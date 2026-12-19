@@ -22,43 +22,52 @@
     --line-height-body: 1.5;
     --measure: 75ch;                    /* max line length for running text */
 
-    /* --- Brand accent (pink) --- */
-    --color-accent: #db2777;
-    --color-accent-hover: #be185d;
-    --color-accent-text: #9d174d;      /* accent-colored text on light backgrounds */
-    --color-accent-soft: #fce7f3;      /* tinted fills: badges, hover backgrounds, focus ring */
-    --color-accent-tint: #fdf2f8;      /* lightest accent fill */
-    --color-accent-border: #f5c2dc;    /* borders on highlighted cards */
-    --color-accent-border-soft: #fbcfe8;
+    /* --- Palette: "Ink & terracotta" ---
+     * Editorial and warm: terracotta accent and inky navy text on sand paper, deep blue for highlights.
+     * Errors use crimson (darker and cooler than the accent) so they never read as a normal accent.
+     * Every text pair here meets WCAG AA contrast (4.5:1, or 3:1 for large text and non-text marks).
+     */
 
-    /* Secondary highlight used on items that hit their target */
-    --color-highlight: #a855f7;
-    --color-icon-decorative: #a78bfa;  /* non-interactive icons, e.g. inside inputs */
+    /* Brand accent (terracotta) */
+    --color-accent: #b84a30;
+    --color-accent-hover: #9a3b25;
+    --color-accent-text: #963923;      /* accent-colored text on light backgrounds */
+    --color-accent-soft: #f6e3dc;      /* tinted fills: badges, hover backgrounds */
+    --color-accent-tint: #faeee9;      /* lightest accent fill */
+    --color-accent-border: #e8c1b4;    /* borders on highlighted cards */
+    --color-accent-border-soft: #efd3c9;
+
+    /* Secondary highlight (deep blue) used on items that hit their target */
+    --color-highlight: #2f4b7c;
+    --color-icon-decorative: #b39a8e;  /* non-interactive icons, e.g. inside inputs */
 
     /* --- Text --- */
-    --color-text: #111827;
-    --color-text-muted: #6b7280;
-    --color-text-subtle: #9ca3af;      /* low-emphasis icons and controls */
+    --color-text: #1b2333;             /* ink navy */
+    --color-text-muted: #5a6172;
 
     /* --- Surfaces --- */
-    --color-surface: #fff;             /* cards, dialogs, inputs */
-    --color-background: #fdf8fb;       /* page background */
-    --color-border: #f1e4ec;
-    --color-chip-background: #f9fafb;  /* small neutral chips, e.g. the store domain */
-    --color-chip-border: #e5e7eb;
-    --color-overlay: rgba(17, 24, 39, 0.4);  /* behind modal dialogs */
+    --color-surface: #fffbf5;          /* cards, dialogs, inputs */
+    --color-background: #f5efe6;       /* page background: sand */
+    --color-border: #e8dfd2;
+    --color-chip-background: #f1eadf;  /* small neutral chips, e.g. the store domain */
+    --color-chip-border: #e3d9cb;
+    --color-overlay: rgba(27, 35, 51, 0.45);  /* behind modal dialogs */
 
     /* --- Status: one pair per item state, plus the header's summary chip --- */
-    --color-status-pending-bg: #e0e7ff;
-    --color-status-pending-text: #3730a3;
-    --color-status-watching-bg: #ede9fe;
-    --color-status-watching-text: #5b21b6;
-    --color-status-info-tint: #eef2ff; /* lightest pending-family fill */
+    --color-status-pending-bg: #e4e8f0;     /* blue-gray */
+    --color-status-pending-text: #2f4b7c;
+    --color-status-watching-bg: #f3e6d6;    /* clay */
+    --color-status-watching-text: #83461b;
+    --color-status-info-tint: #eef1f6;      /* lightest pending-family fill */
 
     /* --- Feedback --- */
-    --color-danger-text: #b91c1c;
-    --color-danger-soft: #fef2f2;      /* tinted fill behind error messages */
-    --color-danger-border: #f87171;
+    --color-danger-text: #a3202d;      /* crimson */
+    --color-danger-soft: #f9e3e4;      /* tinted fill behind error messages */
+    --color-danger-border: #cf5d67;
+
+    /* --- Loading skeletons --- */
+    --color-skeleton: #ece4d8;         /* placeholder blocks */
+    --color-skeleton-shine: #f6f0e7;   /* the highlight that sweeps across them */
 
     /* --- Corner radius, smallest to largest --- */
     --radius-xs: 4px;      /* inline chips and tags */
@@ -71,10 +80,11 @@
     --radius-pill: 999px;  /* fully rounded badges */
 
     /* --- Elevation --- */
-    --shadow-card-hover: 0 6px 18px rgba(219, 39, 119, 0.08);
-    --shadow-popover: 0 4px 12px rgba(17, 24, 39, 0.08);
-    --shadow-dialog: 0 24px 48px rgba(17, 24, 39, 0.18);
-    --focus-ring: 0 0 0 3px var(--color-accent-soft);
+    --shadow-card-hover: 0 6px 18px rgba(184, 74, 48, 0.1);
+    --shadow-popover: 0 4px 12px rgba(27, 35, 51, 0.08);
+    --shadow-dialog: 0 24px 48px rgba(27, 35, 51, 0.18);
+    /* Translucent accent: visible on sand, where the pale accent-soft fill would not be. */
+    --focus-ring: 0 0 0 3px rgba(184, 74, 48, 0.35);
 
     /* --- Motion --- */
     --duration-fast: 0.15s;

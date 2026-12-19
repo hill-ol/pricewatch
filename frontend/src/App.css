@@ -44,15 +44,7 @@
     color: var(--color-accent-text);
 }
 
-.spin {
-    animation: spin 1s linear infinite;
-}
 
-@keyframes spin {
-    to {
-        transform: rotate(360deg);
-    }
-}
 .empty-state__retry {
     margin-top: 12px;
 }

@@ -9,6 +9,7 @@ import BuyLink from './BuyLink'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { IconButton } from '../ui/IconButton'
+import { Skeleton } from '../ui/Skeleton'
 import PriceChart from './PriceChart'
 import ProductLink from './ProductLink'
 import TargetPriceEditor from './TargetPriceEditor'
@@ -37,6 +38,16 @@ function priceChanges(points: PricePoint[]): PriceChange[] {
         }
     })
     return changes.reverse()
+}
+
+/** Placeholder for a stat value and its date while the history loads. */
+function StatSkeleton() {
+    return (
+        <>
+            <Skeleton width={72} height={26} />
+            <Skeleton width={44} height={12} />
+        </>
+    )
 }
 
 function ItemDetails({ item, onClose, onUpdateTarget }: Props) {
@@ -68,6 +79,7 @@ function ItemDetails({ item, onClose, onUpdateTarget }: Props) {
 
     const lowest = points?.length ? points.reduce((a, b) => (b.price < a.price ? b : a)) : null
     const highest = points?.length ? points.reduce((a, b) => (b.price > a.price ? b : a)) : null
+    const loading = !failed && points === null
     const changes = points ? priceChanges(points) : []
     const hiddenChangeCount = changes.length - CHANGES_PREVIEW_COUNT
     const visibleChanges = showAllChanges ? changes : changes.slice(0, CHANGES_PREVIEW_COUNT)
@@ -111,13 +123,25 @@ function ItemDetails({ item, onClose, onUpdateTarget }: Props) {
                     </Card>
                     <Card variant="inset" className="details__stat">
                         <span className="details__label">Lowest seen</span>
-                        <span className="details__value">{lowest ? money.format(lowest.price) : '—'}</span>
-                        {lowest && <span className="details__sub">{shortDate.format(new Date(lowest.checkedAt))}</span>}
+                        {loading ? (
+                            <StatSkeleton />
+                        ) : (
+                            <>
+                                <span className="details__value">{lowest ? money.format(lowest.price) : '—'}</span>
+                                {lowest && <span className="details__sub">{shortDate.format(new Date(lowest.checkedAt))}</span>}
+                            </>
+                        )}
                     </Card>
                     <Card variant="inset" className="details__stat">
                         <span className="details__label">Highest seen</span>
-                        <span className="details__value">{highest ? money.format(highest.price) : '—'}</span>
-                        {highest && <span className="details__sub">{shortDate.format(new Date(highest.checkedAt))}</span>}
+                        {loading ? (
+                            <StatSkeleton />
+                        ) : (
+                            <>
+                                <span className="details__value">{highest ? money.format(highest.price) : '—'}</span>
+                                {highest && <span className="details__sub">{shortDate.format(new Date(highest.checkedAt))}</span>}
+                            </>
+                        )}
                     </Card>
                 </div>
 
@@ -131,7 +155,13 @@ function ItemDetails({ item, onClose, onUpdateTarget }: Props) {
                         )}
                     </div>
                     {failed && <p className="details__empty">Couldn't load price history.</p>}
-                    {!failed && points === null && <p className="details__empty">Loading...</p>}
+                    {loading && (
+                        <div aria-busy="true">
+                            <span className="visually-hidden" role="status">Loading price history…</span>
+                            {/* Same proportions as PriceChart (600 × 220), so nothing jumps when it loads. */}
+                            <Skeleton height="auto" className="details__chart-skeleton" />
+                        </div>
+                    )}
                     {points && points.length < 2 && (
                         <p className="details__empty">The chart appears after a couple of price checks.</p>
                     )}

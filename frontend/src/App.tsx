@@ -4,13 +4,14 @@ import { ApiError, createItem, deleteItem, describeError, getItems, updateTarget
 import Header from './components/Header'
 import AddItemForm from './components/AddItemForm'
 import ItemCard from './items/ItemCard'
+import ItemCardSkeleton from './items/ItemCardSkeleton'
 import ItemDetails from './items/ItemDetails'
 import { isAtTarget } from './items/itemStatus'
 import { Button } from './ui/Button'
 import { Card } from './ui/Card'
 import { Notice } from './ui/Notice'
 import './App.css'
-import { CircleNotchIcon, PackageIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { PackageIcon, WarningCircleIcon } from '@phosphor-icons/react'
 
 type LoadStatus = 'loading' | 'error' | 'ready'
 
@@ -70,10 +71,12 @@ function App() {
   function renderItems() {
     if (status === 'loading') {
       return (
-          <Card dashed className="empty-state">
-            <CircleNotchIcon size={32} weight="duotone" className="spin" />
-            <p>Loading your watched items...</p>
-          </Card>
+          <>
+            <span className="visually-hidden" role="status">Loading your watched items…</span>
+            {[0, 1, 2].map((i) => (
+                <ItemCardSkeleton key={i} />
+            ))}
+          </>
       )
     }
     if (status === 'error') {
@@ -104,10 +107,10 @@ function App() {
 
   return (
       <>
-        <Header monitoredCount={items.length} triggeredCount={triggeredCount} />
+        <Header monitoredCount={items.length} triggeredCount={triggeredCount} loading={status === 'loading'} />
         <div className="layout">
           <AddItemForm onAdd={handleAdd} />
-          <section className="items">
+          <section className="items" aria-busy={status === 'loading'}>
             {notice && (
                 <Notice tone="danger">{notice}</Notice>
             )}
