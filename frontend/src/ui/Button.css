@@ -1,0 +1,99 @@
+/* Shared base: every button and button-styled link. */
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font: inherit;
+    font-weight: 500;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+    /* Transparent border on every variant, so a bordered "secondary" is the same size as the rest. */
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background-color var(--duration-fast), color var(--duration-fast);
+}
+
+.button:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+}
+
+.button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.button[aria-busy='true'] {
+    cursor: progress;
+}
+
+/* --- Variants --- */
+
+.button--primary {
+    color: var(--color-surface);
+    background: var(--color-accent);
+}
+
+.button--primary:hover:not(:disabled) {
+    background: var(--color-accent-hover);
+}
+
+.button--secondary {
+    color: var(--color-text);
+    background: var(--color-surface);
+    border-color: var(--color-border);
+}
+
+.button--secondary:hover:not(:disabled) {
+    background: var(--color-background);
+}
+
+.button--ghost {
+    color: var(--color-accent-text);
+    background: transparent;
+}
+
+.button--ghost:hover:not(:disabled) {
+    background: var(--color-accent-soft);
+}
+
+.button--subtle {
+    color: var(--color-text-muted);
+    background: transparent;
+}
+
+.button--subtle:hover:not(:disabled) {
+    color: var(--color-accent-text);
+    background: var(--color-accent-soft);
+}
+
+/* --- Sizes --- */
+
+.button--xs {
+    gap: 3px;
+    padding: 3px 6px;
+    font-size: 12px;
+    border-radius: var(--radius-sm);
+}
+
+.button--sm {
+    gap: 4px;
+    padding: 5px 10px;
+    font-size: 13px;
+    border-radius: var(--radius-md);
+}
+
+.button--md {
+    gap: 6px;
+    padding: 7px 14px;
+    font-size: 14px;
+    border-radius: var(--radius-md);
+}
+
+.button--lg {
+    gap: 8px;
+    padding: 11px 16px;
+    font-size: 16px;
+    border-radius: var(--radius-lg);
+}

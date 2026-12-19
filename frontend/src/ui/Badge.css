@@ -1,0 +1,42 @@
+.badge {
+    font-size: 12px;
+    font-weight: 500;
+}
+
+/* Each tone sets a tint and an ink color; the variant decides which is the fill. */
+.badge--accent {
+    --badge-tint: var(--color-accent-soft);
+    --badge-ink: var(--color-accent-text);
+    --badge-fill: var(--color-accent);
+}
+
+.badge--pending {
+    --badge-tint: var(--color-status-pending-bg);
+    --badge-ink: var(--color-status-pending-text);
+    --badge-fill: var(--color-status-pending-text);
+}
+
+.badge--watching {
+    --badge-tint: var(--color-status-watching-bg);
+    --badge-ink: var(--color-status-watching-text);
+    --badge-fill: var(--color-status-watching-text);
+}
+
+/* soft: a tinted pill, for statuses. */
+.badge--soft {
+    padding: 3px 10px;
+    color: var(--badge-ink);
+    background: var(--badge-tint);
+    border-radius: var(--radius-pill);
+}
+
+/* solid: a filled tag, for a value worth highlighting (e.g. "$25 below target"). */
+.badge--solid {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 6px;
+    color: var(--color-surface);
+    background: var(--badge-fill);
+    border-radius: var(--radius-xs);
+}

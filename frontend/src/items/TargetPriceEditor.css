@@ -59,60 +59,17 @@
     border-color: var(--color-danger-border);
 }
 
-.target-editor__icon {
-    display: inline-flex;
-    flex-shrink: 0;
-    padding: 4px;
-    color: var(--color-text-muted);
-    background: none;
-    border: none;
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-}
 
-.target-editor__icon:hover:not(:disabled) {
-    color: var(--color-accent-text);
-    background: var(--color-accent-soft);
-}
 
-.target-editor__icon:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-}
 
 .target-editor__actions {
     display: flex;
     gap: 4px;
 }
 
-.target-editor__action {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    padding: 3px 6px;
-    font: inherit;
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--color-text-muted);
-    background: none;
-    border: none;
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-}
 
-.target-editor__action:hover:not(:disabled) {
-    color: var(--color-accent-text);
-    background: var(--color-accent-soft);
-}
 
-.target-editor__action:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-}
 
-.target-editor__action--save:not(:disabled) {
-    color: var(--color-accent);
-}
 
 .target-editor__error {
     font-size: 12px;

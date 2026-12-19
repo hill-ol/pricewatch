@@ -1,4 +1,4 @@
-import { Archive, BellRing, TrendingDown } from 'lucide-react'
+import { ArchiveIcon, BellRingingIcon, TrendDownIcon } from '@phosphor-icons/react'
 import './Header.css'
 
 type Props = {
@@ -11,7 +11,7 @@ function Header({ monitoredCount, triggeredCount }: Props) {
         <header>
             <div className="topbar">
         <span className="topbar__logo">
-          <BellRing size={18} />
+          <BellRingingIcon size={18} weight="duotone" />
         </span>
                 <span className="topbar__title">Pricewatch</span>
             </div>
@@ -20,7 +20,7 @@ function Header({ monitoredCount, triggeredCount }: Props) {
                 <h1>Active Price Feeds</h1>
                 <div className="summary">
                     <div className="summary__chip summary__chip--monitored">
-                        <Archive size={18} />
+                        <ArchiveIcon size={18} weight="duotone" />
                         <div>
                             <span className="summary__label">Monitored</span>
                             <span className="summary__value">
@@ -29,7 +29,7 @@ function Header({ monitoredCount, triggeredCount }: Props) {
                         </div>
                     </div>
                     <div className="summary__chip summary__chip--triggered">
-                        <TrendingDown size={18} />
+                        <TrendDownIcon size={18} weight="duotone" />
                         <div>
                             <span className="summary__label">Triggered</span>
                             <span className="summary__value">

@@ -6,8 +6,9 @@ import AddItemForm from './components/AddItemForm'
 import ItemCard from './items/ItemCard'
 import ItemDetails from './items/ItemDetails'
 import { isAtTarget } from './items/itemStatus'
+import { Button } from './ui/Button'
 import './App.css'
-import { CircleAlert, LoaderCircle, PackageOpen } from 'lucide-react'
+import { CircleNotchIcon, PackageIcon, WarningCircleIcon } from '@phosphor-icons/react'
 
 type LoadStatus = 'loading' | 'error' | 'ready'
 
@@ -68,7 +69,7 @@ function App() {
     if (status === 'loading') {
       return (
           <div className="empty-state">
-            <LoaderCircle size={32} className="spin" />
+            <CircleNotchIcon size={32} weight="duotone" className="spin" />
             <p>Loading your watched items...</p>
           </div>
       )
@@ -76,19 +77,19 @@ function App() {
     if (status === 'error') {
       return (
           <div className="empty-state empty-state--error">
-            <CircleAlert size={32} />
+            <WarningCircleIcon size={32} weight="duotone" />
             <p className="empty-state__title">Couldn't reach the server</p>
             <p>Make sure the backend is running on port 8080, then try again.</p>
-            <button className="empty-state__retry" onClick={handleRetry}>
+            <Button className="empty-state__retry" onClick={handleRetry}>
               Retry
-            </button>
+            </Button>
           </div>
       )
     }
     if (items.length === 0) {
       return (
           <div className="empty-state">
-            <PackageOpen size={32} />
+            <PackageIcon size={32} weight="duotone" />
             <p className="empty-state__title">Nothing watched yet</p>
             <p>Add a product with the form to start tracking its price.</p>
           </div>

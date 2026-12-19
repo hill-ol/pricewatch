@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { BellRing, Link } from 'lucide-react'
+import { BellRingingIcon, LinkIcon } from '@phosphor-icons/react'
 import type { NewItem } from '../types'
 import { describeError } from '../api'
+import { Button } from '../ui/Button'
 import './AddItemForm.css'
 
 type Props = {
@@ -94,7 +95,7 @@ function AddItemForm({ onAdd }: Props) {
             <label className="field">
                 <span>Product URL</span>
                 <div className="field__input-wrap">
-                    <Link size={16} className="field__icon" />
+                    <LinkIcon size={16} className="field__icon" />
                     <input
                         required
                         type="url"
@@ -121,10 +122,9 @@ function AddItemForm({ onAdd }: Props) {
 
             {error && <p className="add-form__error">{error}</p>}
 
-            <button className="add-form__submit" type="submit" disabled={submitting}>
-                <BellRing size={16} />
+            <Button type="submit" size="lg" icon={<BellRingingIcon size={16} />} disabled={submitting} busy={submitting}>
                 {submitting ? 'Adding...' : 'Start Watching'}
-            </button>
+            </Button>
         </form>
     )
 }

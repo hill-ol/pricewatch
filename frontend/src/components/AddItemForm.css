@@ -63,29 +63,8 @@
     white-space: pre-line;
 }
 
-.add-form__submit {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    font: inherit;
-    font-weight: 500;
-    padding: 12px;
-    border: none;
-    border-radius: var(--radius-lg);
-    background: var(--color-accent);
-    color: var(--color-surface);
-    cursor: pointer;
-}
 
-.add-form__submit:hover {
-    background: var(--color-accent-hover);
-}
 
-.add-form__submit:disabled {
-    opacity: 0.6;
-    cursor: wait;
-}
 
 .field__input-wrap {
     position: relative;

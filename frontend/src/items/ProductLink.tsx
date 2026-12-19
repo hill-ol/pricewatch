@@ -1,4 +1,4 @@
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRightIcon } from '@phosphor-icons/react'
 import './ProductLink.css'
 
 type Props = {
@@ -19,7 +19,7 @@ function ProductLink({ url, name, className = '' }: Props) {
             onClick={(event) => event.stopPropagation()}
         >
             {name}
-            <ArrowUpRight size={16} className="product-link__icon" />
+            <ArrowUpRightIcon size={16} className="product-link__icon" />
         </a>
     )
 }

@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import type { MouseEvent } from 'react'
-import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, X } from 'lucide-react'
+import { ArrowDownIcon, ArrowUpIcon, CaretDownIcon, CaretUpIcon, XIcon } from '@phosphor-icons/react'
 import type { PricePoint, WatchedItem } from '../types'
 import { getPriceHistory } from '../api'
 import { dateTime, money, shortDate } from '../format'
 import { isAtTarget } from './itemStatus'
 import BuyLink from './BuyLink'
+import { Button } from '../ui/Button'
+import { IconButton } from '../ui/IconButton'
 import PriceChart from './PriceChart'
 import ProductLink from './ProductLink'
 import TargetPriceEditor from './TargetPriceEditor'
@@ -89,9 +91,7 @@ function ItemDetails({ item, onClose, onUpdateTarget }: Props) {
                             <span>Variant #{item.variantId.split('/').pop()}</span>
                         </div>
                     </div>
-                    <button className="details__close" onClick={close} aria-label="Close">
-                        <X size={20} />
-                    </button>
+                    <IconButton label="Close" size="md" icon={<XIcon size={20} />} onClick={close} />
                 </header>
 
                 <div className="details__stats">
@@ -149,7 +149,7 @@ function ItemDetails({ item, onClose, onUpdateTarget }: Props) {
                                         <span className="details__delta">Started tracking</span>
                                     ) : (
                                         <span className={`details__delta ${delta < 0 ? 'details__delta--down' : ''}`}>
-                                            {delta < 0 ? <ArrowDown size={12} /> : <ArrowUp size={12} />}
+                                            {delta < 0 ? <ArrowDownIcon size={12} /> : <ArrowUpIcon size={12} />}
                                             {money.format(Math.abs(delta))}
                                         </span>
                                     )}
@@ -157,14 +157,16 @@ function ItemDetails({ item, onClose, onUpdateTarget }: Props) {
                             ))}
                         </ul>
                         {hiddenChangeCount > 0 && (
-                            <button
+                            <Button
+                                variant="ghost"
+                                size="sm"
                                 className="details__show-all"
+                                iconEnd={showAllChanges ? <CaretUpIcon size={16} /> : <CaretDownIcon size={16} />}
                                 onClick={() => setShowAllChanges((shown) => !shown)}
                                 aria-expanded={showAllChanges}
                             >
                                 {showAllChanges ? 'Show fewer' : `Show all ${changes.length} changes`}
-                                {showAllChanges ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                            </button>
+                            </Button>
                         )}
                         {changes.length === 1 && (
                             <p className="details__sub">No price changes since tracking started.</p>

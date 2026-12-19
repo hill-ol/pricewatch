@@ -3,15 +3,26 @@ import type { MouseEvent } from 'react'
 import type { WatchedItem } from '../types'
 import { money } from '../format'
 import { itemStatus } from './itemStatus'
+import type { ItemStatus } from './itemStatus'
 import BuyLink from './BuyLink'
+import { Badge } from '../ui/Badge'
+import type { BadgeTone } from '../ui/Badge'
+import { Button } from '../ui/Button'
+import { IconButton } from '../ui/IconButton'
 import './ItemCard.css'
-import { ArrowDown, ChevronRight, Trash2 } from 'lucide-react'
+import { ArrowDownIcon, CaretRightIcon, TrashIcon } from '@phosphor-icons/react'
 import ProductLink from './ProductLink'
 
 type Props = {
     item: WatchedItem
     onOpen: (id: number) => void
     onDelete: (id: number) => void
+}
+
+const STATUS_TONE: Record<ItemStatus, BadgeTone> = {
+    pending: 'pending',
+    watching: 'watching',
+    'at-target': 'accent',
 }
 
 function stop(event: MouseEvent) {
@@ -33,19 +44,17 @@ function ItemCard({ item, onOpen, onDelete }: Props) {
     return (
         <article className={`item-card item-card--${status}`} onClick={() => onOpen(item.id)}>
             <div className="item-card__top">
-                <span className={`badge badge--${status}`}>{badgeText}</span>
+                <Badge tone={STATUS_TONE[status]}>{badgeText}</Badge>
                 {!confirmingRemove && (
-                    <button
-                        className="item-card__delete"
+                    <IconButton
+                        label={`Remove ${item.name}`}
+                        title="Remove"
+                        icon={<TrashIcon size={16} />}
                         onClick={(event) => {
                             stop(event)
                             setConfirmingRemove(true)
                         }}
-                        aria-label={`Remove ${item.name}`}
-                        title="Remove"
-                    >
-                        <Trash2 size={16} />
-                    </button>
+                    />
                 )}
             </div>
 
@@ -61,12 +70,12 @@ function ItemCard({ item, onOpen, onDelete }: Props) {
                 >
                     <span>Remove this item? Its price history will be deleted too.</span>
                     <div className="item-card__confirm-actions">
-                        <button className="item-card__confirm-cancel" onClick={() => setConfirmingRemove(false)} autoFocus>
+                        <Button variant="secondary" size="sm" onClick={() => setConfirmingRemove(false)} autoFocus>
                             Cancel
-                        </button>
-                        <button className="item-card__confirm-remove" onClick={() => onDelete(item.id)}>
+                        </Button>
+                        <Button size="sm" onClick={() => onDelete(item.id)}>
                             Remove
-                        </button>
+                        </Button>
                     </div>
                 </div>
             )}
@@ -87,16 +96,16 @@ function ItemCard({ item, onOpen, onDelete }: Props) {
                         <span className="item-card__value">{money.format(lastPrice)}</span>
                     )}
                     {status === 'at-target' && lastPrice !== null && (
-                        <span className="item-card__drop">
-                            {lastPrice < targetPrice ? (
-                                <>
-                                    <ArrowDown size={12} />
-                                    {money.format(targetPrice - lastPrice)} below target
-                                </>
-                            ) : (
-                                'At your target'
-                            )}
-                        </span>
+                        <Badge
+                            tone="accent"
+                            variant="solid"
+                            className="item-card__drop"
+                            icon={lastPrice < targetPrice ? <ArrowDownIcon size={12} /> : undefined}
+                        >
+                            {lastPrice < targetPrice
+                                ? `${money.format(targetPrice - lastPrice)} below target`
+                                : 'At your target'}
+                        </Badge>
                     )}
                 </div>
 
@@ -110,16 +119,18 @@ function ItemCard({ item, onOpen, onDelete }: Props) {
                 )}
             </div>
 
-            <button
+            <Button
+                variant="ghost"
+                size="sm"
                 className="item-card__details"
+                iconEnd={<CaretRightIcon size={16} />}
                 onClick={(event) => {
                     stop(event)
                     onOpen(item.id)
                 }}
             >
                 Price history
-                <ChevronRight size={16} />
-            </button>
+            </Button>
         </article>
     )
 }

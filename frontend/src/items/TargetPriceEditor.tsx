@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
-import { Check, Pencil, X } from 'lucide-react'
+import { CheckIcon, PencilSimpleIcon, XIcon } from '@phosphor-icons/react'
 import { describeError } from '../api'
 import { money } from '../format'
+import { Button } from '../ui/Button'
+import { IconButton } from '../ui/IconButton'
 import './TargetPriceEditor.css'
 
 type Props = {
@@ -63,9 +65,12 @@ function TargetPriceEditor({ value, onSave }: Props) {
         return (
             <div className="target-editor">
                 <span className="target-editor__value">{money.format(value)}</span>
-                <button className="target-editor__icon" onClick={startEditing} aria-label="Edit target price" title="Edit target">
-                    <Pencil size={14} />
-                </button>
+                <IconButton
+                    label="Edit target price"
+                    title="Edit target"
+                    icon={<PencilSimpleIcon size={14} />}
+                    onClick={startEditing}
+                />
             </div>
         )
     }
@@ -90,25 +95,27 @@ function TargetPriceEditor({ value, onSave }: Props) {
                 />
             </div>
             <div className="target-editor__actions">
-                <button
+                <Button
                     type="submit"
-                    className="target-editor__action target-editor__action--save"
+                    variant="ghost"
+                    size="xs"
+                    icon={<CheckIcon size={14} />}
                     disabled={!valid || saving}
+                    busy={saving}
                     aria-label="Save target price"
                 >
-                    <Check size={14} />
                     {saving ? 'Saving...' : 'Save'}
-                </button>
-                <button
-                    type="button"
-                    className="target-editor__action"
+                </Button>
+                <Button
+                    variant="subtle"
+                    size="xs"
+                    icon={<XIcon size={14} />}
                     onClick={cancel}
                     disabled={saving}
                     aria-label="Cancel editing"
                 >
-                    <X size={14} />
                     Cancel
-                </button>
+                </Button>
             </div>
             {error && (
                 <span className="target-editor__error" role="alert">
