@@ -6,7 +6,34 @@
 
 body {
     margin: 0;
-    font-family: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+    font-family: var(--font-body);
+    font-size: var(--font-size-body);
+    font-weight: var(--font-weight-body);
+    line-height: var(--line-height-body);
+    /* Equal-width digits so prices and dates line up, without resorting to monospace. */
+    font-variant-numeric: tabular-nums;
     background: var(--color-background);
     color: var(--color-text);
+}
+
+/* Running text stays readable: no line longer than about 75 characters. */
+p {
+    max-width: var(--measure);
+}
+
+/* Headings below display size use the body family, heavier and larger than body text. */
+h1,
+h2,
+h3 {
+    font-family: var(--font-body);
+    font-weight: var(--font-weight-heading);
+    line-height: 1.2;
+}
+
+/* The page title is the only display-size heading, so it's the only Bodoni Moda text. */
+h1 {
+    font-family: var(--font-heading);
+    font-size: var(--font-size-display);
+    font-weight: var(--font-weight-display);
+    letter-spacing: var(--letter-spacing-display);
 }

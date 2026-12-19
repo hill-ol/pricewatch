@@ -1,4 +1,3 @@
-import { ArrowUpRightIcon } from '@phosphor-icons/react'
 import './ProductLink.css'
 
 type Props = {
@@ -9,6 +8,7 @@ type Props = {
 
 // Item name that links out to the product page, used as the title on the card and in the details modal.
 // Stops click propagation so it can sit inside clickable containers like ItemCard.
+// A soft underline marks it as a link (the typography rules rule out an arrow after links).
 function ProductLink({ url, name, className = '' }: Props) {
     return (
         <a
@@ -19,7 +19,6 @@ function ProductLink({ url, name, className = '' }: Props) {
             onClick={(event) => event.stopPropagation()}
         >
             {name}
-            <ArrowUpRightIcon size={16} className="product-link__icon" />
         </a>
     )
 }

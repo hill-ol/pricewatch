@@ -1,7 +1,11 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { IconContext } from '@phosphor-icons/react'
-import '@fontsource-variable/plus-jakarta-sans'
+// Fonts are bundled and served by the app itself (Fontsource packages the Google Fonts files),
+// so no request ever goes to fonts.googleapis.com. Bodoni's "opsz" build adds optical sizing,
+// which picks the high-contrast display cut at large sizes.
+import '@fontsource-variable/public-sans'
+import '@fontsource-variable/bodoni-moda/opsz.css'
 import './ui/tokens.css'
 import './index.css'
 import App from './App.tsx'

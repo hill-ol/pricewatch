@@ -4,6 +4,24 @@
  * Names describe the job ("accent", "danger", "status-watching"), not the color itself.
  */
 :root {
+    /* --- Typography ---
+     * Two families only, self-hosted (see main.tsx). Bodoni Moda is for display text at 32px+;
+     * below that its thin strokes break up, so smaller headings use Public Sans at a heavier weight.
+     * Generic serif/sans-serif are the only fallbacks allowed.
+     */
+    --font-heading: 'Bodoni Moda Variable', serif;
+    --font-body: 'Public Sans Variable', sans-serif;
+
+    --font-size-display: 40px;          /* page title; must stay >= 32px */
+    --font-weight-display: 500;
+    --letter-spacing-display: -0.01em;
+
+    --font-weight-heading: 600;         /* headings set in the body family */
+    --font-size-body: 17px;
+    --font-weight-body: 400;
+    --line-height-body: 1.5;
+    --measure: 75ch;                    /* max line length for running text */
+
     /* --- Brand accent (pink) --- */
     --color-accent: #db2777;
     --color-accent-hover: #be185d;
@@ -26,8 +44,8 @@
     --color-surface: #fff;             /* cards, dialogs, inputs */
     --color-background: #fdf8fb;       /* page background */
     --color-border: #f1e4ec;
-    --color-code-background: #f9fafb;  /* inline <code> chips */
-    --color-code-border: #e5e7eb;
+    --color-chip-background: #f9fafb;  /* small neutral chips, e.g. the store domain */
+    --color-chip-border: #e5e7eb;
     --color-overlay: rgba(17, 24, 39, 0.4);  /* behind modal dialogs */
 
     /* --- Status: one pair per item state, plus the header's summary chip --- */

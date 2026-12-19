@@ -34,12 +34,12 @@
 
 .empty-state p {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--font-size-body);
 }
 
 .empty-state__title {
-    font-size: 16px;
-    font-weight: 500;
+    font-size: 19px;
+    font-weight: var(--font-weight-heading);
     color: var(--color-text);
 }
 
@@ -53,7 +53,7 @@
 .notice {
     margin: 0;
     padding: 10px 14px;
-    font-size: 14px;
+    font-size: var(--font-size-body);
     color: var(--color-accent-text);
     background: var(--color-accent-soft);
     border-radius: var(--radius-lg);

@@ -33,8 +33,7 @@
 
 .details__title {
     margin: 0 0 6px;
-    font-size: 22px;
-    font-weight: 600;
+    font-size: 24px;
 }
 
 .details__meta {
@@ -46,9 +45,9 @@
     color: var(--color-text-muted);
 }
 
-.details__meta code {
-    background: var(--color-code-background);
-    border: 1px solid var(--color-code-border);
+.details__store {
+    background: var(--color-chip-background);
+    border: 1px solid var(--color-chip-border);
     border-radius: var(--radius-xs);
     padding: 1px 6px;
 }
@@ -72,9 +71,7 @@
 }
 
 .details__label {
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    font-size: 13px;
     color: var(--color-text-muted);
 }
 
@@ -100,8 +97,7 @@
 
 .details__section h3 {
     margin: 0;
-    font-size: 15px;
-    font-weight: 600;
+    font-size: 19px;
 }
 
 .details__section-heading {
@@ -115,7 +111,7 @@
     margin: 0;
     padding: 32px 0;
     text-align: center;
-    font-size: 14px;
+    font-size: var(--font-size-body);
     color: var(--color-text-muted);
 }
 

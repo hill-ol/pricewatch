@@ -10,7 +10,7 @@ import type { BadgeTone } from '../ui/Badge'
 import { Button } from '../ui/Button'
 import { IconButton } from '../ui/IconButton'
 import './ItemCard.css'
-import { ArrowDownIcon, CaretRightIcon, TrashIcon } from '@phosphor-icons/react'
+import { ArrowDownIcon, TrashIcon } from '@phosphor-icons/react'
 import ProductLink from './ProductLink'
 
 type Props = {
@@ -36,7 +36,7 @@ function ItemCard({ item, onOpen, onDelete }: Props) {
     const variantNumber = item.variantId.split('/').pop()
 
     let badgeText = 'Pending first check'
-    if (status === 'at-target') badgeText = item.alerted ? 'Alert sent' : 'At target · email not sent'
+    if (status === 'at-target') badgeText = item.alerted ? 'Alert sent' : 'At target, email not sent'
     if (status === 'watching' && lastPrice !== null) {
         badgeText = `Watching (needs ${money.format(lastPrice - targetPrice)} drop)`
     }
@@ -83,7 +83,7 @@ function ItemCard({ item, onOpen, onDelete }: Props) {
             <ProductLink url={item.productUrl} name={item.name} className="item-card__name" />
 
             <div className="item-card__meta">
-                <code>{item.storeDomain}</code>
+                <span className="item-card__store">{item.storeDomain}</span>
                 <span>Variant #{variantNumber}</span>
             </div>
 
@@ -123,7 +123,6 @@ function ItemCard({ item, onOpen, onDelete }: Props) {
                 variant="ghost"
                 size="sm"
                 className="item-card__details"
-                iconEnd={<CaretRightIcon size={16} />}
                 onClick={(event) => {
                     stop(event)
                     onOpen(item.id)

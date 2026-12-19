@@ -16,13 +16,12 @@
 }
 
 .add-form__heading h2 {
-    font-size: 18px;
-    font-weight: 500;
+    font-size: 20px;
     margin: 0;
 }
 
 .add-form__intro {
-    font-size: 13px;
+    font-size: var(--font-size-body);
     color: var(--color-text-muted);
     margin: 0;
 }

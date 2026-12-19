@@ -1,15 +1,12 @@
 .product-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
     color: var(--color-text);
-    text-decoration: none;
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent-border);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+    transition: text-decoration-color var(--duration-fast);
 }
 
 .product-link:hover {
-    text-decoration: underline;
-}
-
-.product-link__icon {
-    flex-shrink: 0;
+    text-decoration-color: var(--color-accent);
 }

@@ -87,7 +87,7 @@ function ItemDetails({ item, onClose, onUpdateTarget }: Props) {
                             <ProductLink url={item.productUrl} name={item.name} />
                         </h2>
                         <div className="details__meta">
-                            <code>{item.storeDomain}</code>
+                            <span className="details__store">{item.storeDomain}</span>
                             <span>Variant #{item.variantId.split('/').pop()}</span>
                         </div>
                     </div>
