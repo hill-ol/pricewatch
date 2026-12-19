@@ -1,8 +1,5 @@
 
 .add-form {
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-card);
     padding: 24px;
     display: flex;
     flex-direction: column;
@@ -26,60 +23,3 @@
     margin: 0;
 }
 
-.field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    font-size: 14px;
-    font-weight: 500;
-}
-
-.field input {
-    font: inherit;
-    font-weight: 400;
-    padding: 10px 12px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-}
-
-.field input:focus {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 1px;
-}
-
-.field small {
-    font-size: 12px;
-    font-weight: 400;
-    color: var(--color-text-muted);
-}
-
-.add-form__error {
-    margin: 0;
-    font-size: 13px;
-    color: var(--color-danger-text);
-    /* One line per invalid field. */
-    white-space: pre-line;
-}
-
-
-
-
-.field__input-wrap {
-    position: relative;
-    display: flex;
-}
-
-.field__input-wrap input {
-    flex: 1;
-    padding-left: 36px;
-}
-
-.field__icon {
-    position: absolute;
-    left: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--color-icon-decorative);
-    pointer-events: none;
-}

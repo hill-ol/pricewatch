@@ -57,6 +57,7 @@
 
     /* --- Feedback --- */
     --color-danger-text: #b91c1c;
+    --color-danger-soft: #fef2f2;      /* tinted fill behind error messages */
     --color-danger-border: #f87171;
 
     /* --- Corner radius, smallest to largest --- */

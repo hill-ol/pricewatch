@@ -7,6 +7,7 @@ import { dateTime, money, shortDate } from '../format'
 import { isAtTarget } from './itemStatus'
 import BuyLink from './BuyLink'
 import { Button } from '../ui/Button'
+import { Card } from '../ui/Card'
 import { IconButton } from '../ui/IconButton'
 import PriceChart from './PriceChart'
 import ProductLink from './ProductLink'
@@ -95,29 +96,29 @@ function ItemDetails({ item, onClose, onUpdateTarget }: Props) {
                 </header>
 
                 <div className="details__stats">
-                    <div className="details__stat">
+                    <Card variant="inset" className="details__stat">
                         <span className="details__label">Current</span>
                         <span className="details__value">
                             {item.lastPrice === null ? '—' : money.format(item.lastPrice)}
                         </span>
-                    </div>
-                    <div className="details__stat">
+                    </Card>
+                    <Card variant="inset" className="details__stat">
                         <span className="details__label">Target</span>
                         <TargetPriceEditor
                             value={item.targetPrice}
                             onSave={(newTarget) => onUpdateTarget(item.id, newTarget)}
                         />
-                    </div>
-                    <div className="details__stat">
+                    </Card>
+                    <Card variant="inset" className="details__stat">
                         <span className="details__label">Lowest seen</span>
                         <span className="details__value">{lowest ? money.format(lowest.price) : '—'}</span>
                         {lowest && <span className="details__sub">{shortDate.format(new Date(lowest.checkedAt))}</span>}
-                    </div>
-                    <div className="details__stat">
+                    </Card>
+                    <Card variant="inset" className="details__stat">
                         <span className="details__label">Highest seen</span>
                         <span className="details__value">{highest ? money.format(highest.price) : '—'}</span>
                         {highest && <span className="details__sub">{shortDate.format(new Date(highest.checkedAt))}</span>}
-                    </div>
+                    </Card>
                 </div>
 
                 <section className="details__section">

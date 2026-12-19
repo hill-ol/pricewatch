@@ -2,10 +2,10 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { IconContext } from '@phosphor-icons/react'
 // Fonts are bundled and served by the app itself (Fontsource packages the Google Fonts files),
-// so no request ever goes to fonts.googleapis.com. Bodoni's "opsz" build adds optical sizing,
-// which picks the high-contrast display cut at large sizes.
+// so no request ever goes to fonts.googleapis.com. Bodoni uses its standard build on purpose:
+// the optical-size build switches to a display cut at large sizes whose hairlines nearly vanish.
 import '@fontsource-variable/public-sans'
-import '@fontsource-variable/bodoni-moda/opsz.css'
+import '@fontsource-variable/bodoni-moda'
 import './ui/tokens.css'
 import './index.css'
 import App from './App.tsx'

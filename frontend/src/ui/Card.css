@@ -1,0 +1,27 @@
+.card {
+    border: 1px solid var(--color-border);
+}
+
+.card--raised {
+    background: var(--color-surface);
+    border-radius: var(--radius-card);
+}
+
+.card--inset {
+    background: var(--color-background);
+    border-radius: var(--radius-xl);
+}
+
+.card--dashed {
+    border-style: dashed;
+}
+
+.card--interactive {
+    cursor: pointer;
+    transition: border-color var(--duration-fast), box-shadow var(--duration-fast);
+}
+
+.card--interactive:hover {
+    border-color: var(--color-accent-border);
+    box-shadow: var(--shadow-card-hover);
+}

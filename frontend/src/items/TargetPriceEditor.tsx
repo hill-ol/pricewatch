@@ -5,6 +5,8 @@ import { describeError } from '../api'
 import { money } from '../format'
 import { Button } from '../ui/Button'
 import { IconButton } from '../ui/IconButton'
+import { Input } from '../ui/Input'
+import { Notice } from '../ui/Notice'
 import './TargetPriceEditor.css'
 
 type Props = {
@@ -79,8 +81,9 @@ function TargetPriceEditor({ value, onSave }: Props) {
         <form className="target-editor target-editor--editing" onSubmit={handleSubmit}>
             <div className="target-editor__row">
                 <span className="target-editor__currency">$</span>
-                <input
-                    className="target-editor__input"
+                <Input
+                    size="sm"
+                    noSpinners
                     type="number"
                     inputMode="decimal"
                     min="0.01"
@@ -118,9 +121,9 @@ function TargetPriceEditor({ value, onSave }: Props) {
                 </Button>
             </div>
             {error && (
-                <span className="target-editor__error" role="alert">
+                <Notice tone="danger" variant="inline">
                     {error}
-                </span>
+                </Notice>
             )}
         </form>
     )

@@ -1,21 +1,9 @@
 .item-card {
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-card);
     padding: 20px 24px;
     display: flex;
     flex-direction: column;
     gap: 8px;
-    cursor: pointer;
-    transition: border-color var(--duration-fast), box-shadow var(--duration-fast);
 }
-
-.item-card:hover {
-    border-color: var(--color-accent-border);
-    box-shadow: var(--shadow-card-hover);
-}
-
-
 
 .item-card--at-target {
     border-color: var(--color-accent-border);
@@ -28,35 +16,9 @@
     align-items: center;
 }
 
-
-
-
-
-
-
 .item-card__confirm {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px 16px;
-    padding: 10px 12px;
-    font-size: 14px;
-    color: var(--color-accent-text);
-    background: var(--color-accent-soft);
-    border-radius: var(--radius-lg);
     cursor: default;
 }
-
-.item-card__confirm-actions {
-    display: flex;
-    gap: 8px;
-}
-
-
-
-
-
 
 .item-card__name {
     align-self: flex-start;
@@ -85,9 +47,6 @@
     gap: 32px;
     margin-top: 8px;
     padding: 14px 16px;
-    background: var(--color-background);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-xl);
 }
 
 .item-card__price {
@@ -125,7 +84,6 @@
     font-weight: 400;
     color: var(--color-text-muted);
 }
-
 
 .item-card__buy {
     margin-left: auto;

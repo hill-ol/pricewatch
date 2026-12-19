@@ -8,7 +8,10 @@ import BuyLink from './BuyLink'
 import { Badge } from '../ui/Badge'
 import type { BadgeTone } from '../ui/Badge'
 import { Button } from '../ui/Button'
+import { Card } from '../ui/Card'
 import { IconButton } from '../ui/IconButton'
+import { Notice } from '../ui/Notice'
+// Imported after the ui components so this file's modifiers (e.g. .item-card--at-target) win ties.
 import './ItemCard.css'
 import { ArrowDownIcon, TrashIcon } from '@phosphor-icons/react'
 import ProductLink from './ProductLink'
@@ -42,7 +45,7 @@ function ItemCard({ item, onOpen, onDelete }: Props) {
     }
 
     return (
-        <article className={`item-card item-card--${status}`} onClick={() => onOpen(item.id)}>
+        <Card as="article" interactive className={`item-card item-card--${status}`} onClick={() => onOpen(item.id)}>
             <div className="item-card__top">
                 <Badge tone={STATUS_TONE[status]}>{badgeText}</Badge>
                 {!confirmingRemove && (
@@ -59,7 +62,8 @@ function ItemCard({ item, onOpen, onDelete }: Props) {
             </div>
 
             {confirmingRemove && (
-                <div
+                <Notice
+                    tone="accent"
                     className="item-card__confirm"
                     role="alertdialog"
                     aria-label={`Confirm removing ${item.name}`}
@@ -67,17 +71,19 @@ function ItemCard({ item, onOpen, onDelete }: Props) {
                     onKeyDown={(event) => {
                         if (event.key === 'Escape') setConfirmingRemove(false)
                     }}
+                    actions={
+                        <>
+                            <Button variant="secondary" size="sm" onClick={() => setConfirmingRemove(false)} autoFocus>
+                                Cancel
+                            </Button>
+                            <Button size="sm" onClick={() => onDelete(item.id)}>
+                                Remove
+                            </Button>
+                        </>
+                    }
                 >
-                    <span>Remove this item? Its price history will be deleted too.</span>
-                    <div className="item-card__confirm-actions">
-                        <Button variant="secondary" size="sm" onClick={() => setConfirmingRemove(false)} autoFocus>
-                            Cancel
-                        </Button>
-                        <Button size="sm" onClick={() => onDelete(item.id)}>
-                            Remove
-                        </Button>
-                    </div>
-                </div>
+                    Remove this item? Its price history will be deleted too.
+                </Notice>
             )}
 
             <ProductLink url={item.productUrl} name={item.name} className="item-card__name" />
@@ -87,7 +93,7 @@ function ItemCard({ item, onOpen, onDelete }: Props) {
                 <span>Variant #{variantNumber}</span>
             </div>
 
-            <div className="item-card__prices">
+            <Card variant="inset" className="item-card__prices">
                 <div className="item-card__price">
                     <span className="item-card__label">Current price</span>
                     {lastPrice === null ? (
@@ -117,7 +123,7 @@ function ItemCard({ item, onOpen, onDelete }: Props) {
                 {status === 'at-target' && (
                     <BuyLink url={item.productUrl} className="item-card__buy" />
                 )}
-            </div>
+            </Card>
 
             <Button
                 variant="ghost"
@@ -130,7 +136,7 @@ function ItemCard({ item, onOpen, onDelete }: Props) {
             >
                 Price history
             </Button>
-        </article>
+        </Card>
     )
 }
 

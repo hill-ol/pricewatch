@@ -7,6 +7,8 @@ import ItemCard from './items/ItemCard'
 import ItemDetails from './items/ItemDetails'
 import { isAtTarget } from './items/itemStatus'
 import { Button } from './ui/Button'
+import { Card } from './ui/Card'
+import { Notice } from './ui/Notice'
 import './App.css'
 import { CircleNotchIcon, PackageIcon, WarningCircleIcon } from '@phosphor-icons/react'
 
@@ -68,31 +70,31 @@ function App() {
   function renderItems() {
     if (status === 'loading') {
       return (
-          <div className="empty-state">
+          <Card dashed className="empty-state">
             <CircleNotchIcon size={32} weight="duotone" className="spin" />
             <p>Loading your watched items...</p>
-          </div>
+          </Card>
       )
     }
     if (status === 'error') {
       return (
-          <div className="empty-state empty-state--error">
+          <Card className="empty-state empty-state--error">
             <WarningCircleIcon size={32} weight="duotone" />
             <p className="empty-state__title">Couldn't reach the server</p>
             <p>Make sure the backend is running on port 8080, then try again.</p>
             <Button className="empty-state__retry" onClick={handleRetry}>
               Retry
             </Button>
-          </div>
+          </Card>
       )
     }
     if (items.length === 0) {
       return (
-          <div className="empty-state">
+          <Card dashed className="empty-state">
             <PackageIcon size={32} weight="duotone" />
             <p className="empty-state__title">Nothing watched yet</p>
             <p>Add a product with the form to start tracking its price.</p>
-          </div>
+          </Card>
       )
     }
     return items.map((item) => (
@@ -107,9 +109,7 @@ function App() {
           <AddItemForm onAdd={handleAdd} />
           <section className="items">
             {notice && (
-                <p className="notice" role="alert">
-                  {notice}
-                </p>
+                <Notice tone="danger">{notice}</Notice>
             )}
             {renderItems()}
           </section>

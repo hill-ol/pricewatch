@@ -1,0 +1,41 @@
+.notice--accent {
+    --notice-ink: var(--color-accent-text);
+    --notice-tint: var(--color-accent-soft);
+}
+
+.notice--danger {
+    --notice-ink: var(--color-danger-text);
+    --notice-tint: var(--color-danger-soft);
+}
+
+.notice {
+    color: var(--notice-ink);
+}
+
+.notice__message {
+    /* Several messages separated by newlines show one per line. */
+    white-space: pre-line;
+}
+
+/* banner: a tinted box, with optional actions on the right that wrap below on narrow widths. */
+.notice--banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    padding: 10px 14px;
+    font-size: 14px;
+    background: var(--notice-tint);
+    border-radius: var(--radius-lg);
+}
+
+/* inline: just colored text, for errors next to the thing they're about. */
+.notice--inline {
+    font-size: 13px;
+}
+
+.notice__actions {
+    display: flex;
+    gap: 8px;
+}
