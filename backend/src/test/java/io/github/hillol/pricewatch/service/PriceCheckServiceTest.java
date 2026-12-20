@@ -32,6 +32,7 @@ class PriceCheckServiceTest {
   @Mock private PriceCheckRepository priceCheckRepository;
   @Mock private PriceSource priceSource;
   @Mock private Notifier notifier;
+  @Mock private PromoCodeService promoCodes;
 
   @InjectMocks private PriceCheckService service;
 

@@ -29,9 +29,14 @@ public class EmailNotifier implements Notifier {
     message.setFrom(fromEmail);
     message.setTo(alertEmail);
     message.setSubject("Price drop: " + item.getName());
+    boolean withCode = item.getBestCode() != null
+        && item.getBestCodePrice() != null
+        && item.getBestCodePrice().compareTo(newPrice) == 0;
     message.setText(
         item.getName() + " dropped to $" + newPrice
+            + (withCode ? " with code " + item.getBestCode() : "")
             + ", below your target of $" + item.getTargetPrice() + ".\n\n"
+            + (withCode ? "Enter " + item.getBestCode() + " at checkout.\n\n" : "")
             + item.getProductUrl());
     mailSender.send(message);
   }

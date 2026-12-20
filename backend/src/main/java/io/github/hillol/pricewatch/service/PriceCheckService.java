@@ -22,16 +22,19 @@ public class PriceCheckService {
   private final PriceCheckRepository priceCheckRepository;
   private final PriceSource priceSource;
   private final Notifier notifier;
+  private final PromoCodeService promoCodes;
 
   public PriceCheckService(
       WatchedItemRepository watchedItemRepository,
       PriceCheckRepository priceCheckRepository,
       PriceSource priceSource,
-      Notifier notifier) {
+      Notifier notifier,
+      PromoCodeService promoCodes) {
     this.watchedItemRepository = watchedItemRepository;
     this.priceCheckRepository = priceCheckRepository;
     this.priceSource = priceSource;
     this.notifier = notifier;
+    this.promoCodes = promoCodes;
   }
 
   @Scheduled(initialDelayString = "PT10S", fixedDelayString = "${pricewatch.check-interval:PT6H}")
@@ -52,6 +55,7 @@ public class PriceCheckService {
     // The fetch is the slow part, so do it before reloading the item. Applying the result to
     // a fresh copy keeps any target change made in the meantime instead of overwriting it.
     BigDecimal price = priceSource.fetchPrice(snapshot.getStoreDomain(), snapshot.getVariantId());
+    promoCodes.recheckWorkingCodes(snapshot);
 
     Optional<WatchedItem> current = watchedItemRepository.findById(snapshot.getId());
     if (current.isEmpty()) {
@@ -62,9 +66,11 @@ public class PriceCheckService {
 
     priceCheckRepository.save(new PriceCheck(item, price, Instant.now()));
     item.setLastPrice(price);
-    handleAlert(item, price);
+    promoCodes.applyBestCode(item);
+    handleAlert(item, item.getEffectivePrice());
     watchedItemRepository.save(item);
-    log.info("{} is ${} (target ${})", item.getName(), price, item.getTargetPrice());
+    log.info("{} is ${}, ${} with codes (target ${})",
+        item.getName(), price, item.getEffectivePrice(), item.getTargetPrice());
   }
 
   private void handleAlert(WatchedItem item, BigDecimal price) {
