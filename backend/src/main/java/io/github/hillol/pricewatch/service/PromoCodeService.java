@@ -1,6 +1,7 @@
 package io.github.hillol.pricewatch.service;
 
 import io.github.hillol.pricewatch.model.PromoCode;
+import io.github.hillol.pricewatch.model.PromoCodeSource;
 import io.github.hillol.pricewatch.model.PromoCodeStatus;
 import io.github.hillol.pricewatch.model.WatchedItem;
 import io.github.hillol.pricewatch.repository.PromoCodeRepository;
@@ -40,15 +41,33 @@ public class PromoCodeService {
 
   /** Checks the code with the store right away. Adding a code that's already there checks it again. */
   public Change add(long itemId, String rawCode) {
-    String code = rawCode.trim().toUpperCase(Locale.ROOT);
+    String code = normalize(rawCode);
     WatchedItem item = find(itemId);
-    CodeCheck check = verifier.check(item.getStoreDomain(), item.getVariantId(), code);
+    CodeCheck check = check(item, code);
 
     PromoCode promo = codes.findByWatchedItemAndCode(item, code)
-        .orElseGet(() -> new PromoCode(item, code, Instant.now()));
-    promo.applyCheck(check.status(), check.discountedPrice(), Instant.now());
+        .orElseGet(() -> new PromoCode(item, code, PromoCodeSource.MANUAL, Instant.now()));
+    record(promo, check);
     promo = codes.save(promo);
     return new Change(promo, refreshBestCode(itemId));
+  }
+
+  /** Checks a code found outside the item page. Saves it only if the store recognizes it; returns true if saved. */
+  public boolean offer(long itemId, String rawCode, PromoCodeSource source) {
+    String code = normalize(rawCode);
+    WatchedItem item = find(itemId);
+    if (codes.findByWatchedItemAndCode(item, code).isPresent()) {
+      return false;
+    }
+    CodeCheck check = check(item, code);
+    if (check.status() == PromoCodeStatus.INVALID) {
+      return false;
+    }
+    PromoCode promo = new PromoCode(item, code, source, Instant.now());
+    record(promo, check);
+    codes.save(promo);
+    refreshBestCode(itemId);
+    return true;
   }
 
   /** Returns the item with its best code updated. */
@@ -67,8 +86,7 @@ public class PromoCodeService {
   public void recheckWorkingCodes(WatchedItem item) {
     for (PromoCode promo : codes.findByWatchedItemAndStatus(item, PromoCodeStatus.VALID)) {
       try {
-        CodeCheck check = verifier.check(item.getStoreDomain(), item.getVariantId(), promo.getCode());
-        promo.applyCheck(check.status(), check.discountedPrice(), Instant.now());
+        record(promo, check(item, promo.getCode()));
         codes.save(promo);
       } catch (RuntimeException e) {
         log.warn("Code check failed for {} on {}: {}", promo.getCode(), item.getName(), e.getMessage());
@@ -83,6 +101,19 @@ public class PromoCodeService {
         .ifPresentOrElse(
             best -> item.setBestCode(best.getCode(), best.getDiscountedPrice()),
             () -> item.setBestCode(null, null));
+  }
+
+  /** Shopify matches codes case-insensitively; storing them upper-case keeps one row per code. */
+  private static String normalize(String rawCode) {
+    return rawCode.trim().toUpperCase(Locale.ROOT);
+  }
+
+  private CodeCheck check(WatchedItem item, String code) {
+    return verifier.check(item.getStoreDomain(), item.getVariantId(), code);
+  }
+
+  private static void record(PromoCode promo, CodeCheck check) {
+    promo.applyCheck(check.status(), check.discountedPrice(), Instant.now());
   }
 
   private WatchedItem refreshBestCode(long itemId) {

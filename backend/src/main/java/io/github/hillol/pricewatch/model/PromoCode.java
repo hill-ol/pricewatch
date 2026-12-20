@@ -13,6 +13,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.math.BigDecimal;
 import java.time.Instant;
+import org.hibernate.annotations.ColumnDefault;
 
 /** A discount code for one watched item, with what the store said the last time it was checked. */
 @Entity
@@ -36,6 +37,11 @@ public class PromoCode {
   /** This item's price with the code applied. Only set while the code is VALID. */
   private BigDecimal discountedPrice;
 
+  /** Existing rows default to MANUAL: before email, every code was typed in. */
+  @Enumerated(EnumType.STRING)
+  @ColumnDefault("'MANUAL'")
+  private PromoCodeSource source;
+
   private Instant addedAt;
 
   private Instant checkedAt;
@@ -44,9 +50,10 @@ public class PromoCode {
     // required by JPA
   }
 
-  public PromoCode(WatchedItem watchedItem, String code, Instant addedAt) {
+  public PromoCode(WatchedItem watchedItem, String code, PromoCodeSource source, Instant addedAt) {
     this.watchedItem = watchedItem;
     this.code = code;
+    this.source = source;
     this.addedAt = addedAt;
   }
 
@@ -76,6 +83,10 @@ public class PromoCode {
 
   public BigDecimal getDiscountedPrice() {
     return discountedPrice;
+  }
+
+  public PromoCodeSource getSource() {
+    return source;
   }
 
   public Instant getAddedAt() {

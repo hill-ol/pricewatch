@@ -1,6 +1,7 @@
 package io.github.hillol.pricewatch.controller;
 
 import io.github.hillol.pricewatch.model.PromoCode;
+import io.github.hillol.pricewatch.model.PromoCodeSource;
 import io.github.hillol.pricewatch.model.PromoCodeStatus;
 import io.github.hillol.pricewatch.model.WatchedItem;
 import io.github.hillol.pricewatch.service.PromoCodeService;
@@ -51,10 +52,17 @@ public class PromoCodeController {
       @Pattern(regexp = "\\s*[A-Za-z0-9_-]{1,64}\\s*", message = "can only use letters, numbers, - and _")
       String code) {}
 
-  public record CodeView(long id, String code, PromoCodeStatus status, BigDecimal discountedPrice, Instant checkedAt) {
+  public record CodeView(
+      long id,
+      String code,
+      PromoCodeStatus status,
+      PromoCodeSource source,
+      BigDecimal discountedPrice,
+      Instant checkedAt) {
     static CodeView of(PromoCode promo) {
       return new CodeView(
-          promo.getId(), promo.getCode(), promo.getStatus(), promo.getDiscountedPrice(), promo.getCheckedAt());
+          promo.getId(), promo.getCode(), promo.getStatus(), promo.getSource(),
+          promo.getDiscountedPrice(), promo.getCheckedAt());
     }
   }
 
