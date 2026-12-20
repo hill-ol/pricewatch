@@ -23,23 +23,23 @@ final class MailText {
       Pattern.compile("(?i)<br\\s*/?>|</(p|div|tr|li|h[1-6]|td)>");
   private static final Pattern TAGS = Pattern.compile("<[^>]+>");
   private static final Pattern ENTITY = Pattern.compile("(?i)&(#x[0-9a-f]+|#[0-9]+|[a-z]+);");
-  /** Invisible characters marketing emails pad text with; they would split a code from its label. */
+  /** Invisible padding characters from marketing emails. */
   private static final Pattern INVISIBLE = Pattern.compile("[\\u00AD\\u034F\\u200B-\\u200D\\u2060\\uFEFF]");
   private static final Pattern LINKS =
       Pattern.compile("(?is)<a\\b[^>]*\\bhref\\s*=\\s*[\"'](https://[^\"']+)[\"'][^>]*>(.*?)</a>");
   private static final Pattern CONFIRM_WORDS =
       Pattern.compile("(?i)confirm|verify|opt-?in|subscri");
-  /** Footers say "unsubscribe" and "manage your subscription"; those links must never be offered. */
+  /** Footer links, never a confirm link. */
   private static final Pattern NOT_CONFIRM =
       Pattern.compile("(?i)unsubscri|manage|preferences|opt-?out");
-  /** Asks you to confirm ("confirm your email"), unlike a promo footer ("you confirmed your subscription"). */
+  /** "Confirm your email", but not "you confirmed your subscription". */
   private static final Pattern CONFIRMATION_EMAIL = Pattern.compile(
       "(?i)\\b(confirm|verify)\\s+(your\\s+|the\\s+|this\\s+)?(subscription|email|e-mail|sign.?up|opt-?in)");
 
   private MailText() {
   }
 
-  /** Text from every part, so a code that only the HTML version shows is still found. */
+  /** Text from every part, since some codes are only in the HTML. */
   static String text(Part part) throws MessagingException, IOException {
     if (part.isMimeType("text/plain")) {
       return content(part);
@@ -97,7 +97,7 @@ final class MailText {
     return text.replaceAll("\\h+", " ");
   }
 
-  /** One entity, decoded in a single pass so "&amp;#39;" stays "&#39;". Unknown names are kept as written. */
+  /** Decodes one entity; unknown ones stay as written. */
   private static String decode(String entity) {
     String name = entity.toLowerCase(Locale.ROOT);
     if (name.startsWith("#")) {
@@ -109,7 +109,7 @@ final class MailText {
           return Character.toString(codePoint);
         }
       } catch (NumberFormatException e) {
-        // Too long to be a real character; fall through and keep it as written.
+        // Too large to be a character.
       }
       return "&" + entity + ";";
     }
@@ -125,7 +125,7 @@ final class MailText {
     };
   }
 
-  /** An unknown charset is read as UTF-8: codes are plain ASCII, so they survive either way. */
+  /** Unknown charsets are read as UTF-8; codes are ASCII. */
   private static String content(Part part) throws MessagingException, IOException {
     try {
       return part.getContent() instanceof String s ? s : "";

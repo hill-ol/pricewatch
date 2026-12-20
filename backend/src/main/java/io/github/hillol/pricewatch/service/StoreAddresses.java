@@ -7,13 +7,11 @@ import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-/**
- * One address per store on your Gmail account.
- */
+/** One Gmail "+" address per store, e.g. you+pw-the-lola-blanket@gmail.com. */
 @Component
 public class StoreAddresses {
 
-  /** The longest part before "@" that email allows (RFC 5321); longer addresses fail at signup. */
+  /** Email's limit for the part before "@" (RFC 5321). */
   static final int MAX_LOCAL_PART = 64;
 
   private final String local;
@@ -41,16 +39,12 @@ public class StoreAddresses {
     return local != null;
   }
 
-  /** The part every store address shares, e.g. "+pw-", for asking the server for only these emails. */
+  /** "+pw-": the part all store addresses share. */
   public String searchTag() {
     return "+" + tag + "-";
   }
 
-  /**
-   * The store's part of the address: the host without "www.", ".myshopify.com" or the top-level
-   * domain, dots turned into "-". the-lola-blanket.myshopify.com gives "the-lola-blanket", and
-   * shop.foo.com and shop.bar.com stay apart as "shop-foo" and "shop-bar".
-   */
+  /** the-lola-blanket.myshopify.com gives "the-lola-blanket"; shop.foo.com gives "shop-foo". */
   static String slug(String storeDomain) {
     String host = storeDomain.toLowerCase(Locale.ROOT)
         .replaceFirst("^www\\.", "")

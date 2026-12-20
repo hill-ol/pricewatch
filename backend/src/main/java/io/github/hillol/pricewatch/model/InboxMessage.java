@@ -19,13 +19,13 @@ public class InboxMessage {
   @Column(unique = true, length = TEXT_LENGTH)
   private String messageId;
 
-  /** The watched store the email was addressed to, or null when none matched. */
+  /** Null when no watched store matched. */
   private String storeDomain;
 
   @Column(length = TEXT_LENGTH)
   private String subject;
 
-  /** The "confirm your subscription" link, when this is a confirmation email. */
+  /** Set only for confirmation emails. */
   @Column(length = LINK_LENGTH)
   private String confirmLink;
 
@@ -52,7 +52,7 @@ public class InboxMessage {
     this.receivedAt = receivedAt;
   }
 
-  /** Long headers are cut to fit their column rather than failing the save. */
+  /** Cuts long headers to fit the column. */
   private static String clip(String value, int max) {
     return value == null || value.length() <= max ? value : value.substring(0, max);
   }

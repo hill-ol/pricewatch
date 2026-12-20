@@ -29,11 +29,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-/**
- * Reads store emails from the Gmail inbox over IMAP, with the same login as alerts. It asks the
- * server only for unread mail addressed to a "+pw-" address, so the rest of your inbox is never
- * downloaded or marked read.
- */
+/** Reads unread store emails from Gmail over IMAP. Only "+pw-" mail is fetched or marked read. */
 @Component
 public class ImapMailboxReader implements MailboxReader {
 
@@ -64,7 +60,7 @@ public class ImapMailboxReader implements MailboxReader {
   @Override
   public List<IncomingMail> fetchUnread() {
     Properties props = new Properties();
-    // Same reasoning as the Shopify timeouts: a stalled server must not hang the scheduler.
+    // So a stalled server can't hang the scheduler.
     props.put("mail.imaps.connectiontimeout", "10000");
     props.put("mail.imaps.timeout", "30000");
     Session session = Session.getInstance(props);
@@ -78,7 +74,7 @@ public class ImapMailboxReader implements MailboxReader {
             new RecipientStringTerm(Message.RecipientType.CC, addresses.searchTag()));
         Message[] found = inbox.search(new AndTerm(new FlagTerm(new Flags(Flags.Flag.SEEN), false), toStore));
 
-        // Newest last; when there's a backlog, take the most recent ones.
+        // Oldest first; on a backlog, take the newest.
         List<Message> batch = Arrays.asList(found).subList(Math.max(0, found.length - maxPerPoll), found.length);
         List<IncomingMail> mails = new ArrayList<>();
         for (Message message : batch) {
@@ -90,7 +86,7 @@ public class ImapMailboxReader implements MailboxReader {
             if (!inbox.isOpen()) {
               throw new MailboxException("Lost the connection to " + host + ": " + e.getMessage(), e);
             }
-            // Marked read below like the rest, so one unreadable email can't block every poll.
+            // Still marked read below, so it can't block later polls.
             log.warn("Skipping store email #{} that couldn't be read: {}", message.getMessageNumber(), e.toString());
           }
           message.setFlag(Flags.Flag.SEEN, true);

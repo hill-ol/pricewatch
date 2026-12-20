@@ -7,22 +7,19 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Finds likely discount codes in email text, as in "Use code HOLIDAY35" or "Promo code: SAVE-20".
- * Errs toward too many: every candidate is checked with the store, which throws out the wrong ones.
- */
+/** Finds likely codes ("Use code HOLIDAY35"). Wrong guesses are fine: the store check rejects them. */
 public final class CodeExtractor {
 
   static final int MAX_CANDIDATES = 10;
 
-  /** \\h also matches the non-breaking spaces marketing emails put between "code" and the code. */
+  /** \\h covers non-breaking spaces. */
   private static final String SEPARATOR = "[\\s\\h:\"'“”‘’*()\\[\\]-]{1,6}";
 
   private static final Pattern CANDIDATE = Pattern.compile(
       "(?i:\\b(?:code|coupon|promo|use|enter|apply))"
           + "(?:" + SEPARATOR + "(?i:code|is))*"
           + SEPARATOR
-          // 4-24 characters that start and end with a letter or digit, so "SAVE20-" yields SAVE20.
+          // 4-24 characters, starting and ending with a letter or digit.
           + "([A-Z0-9][A-Z0-9_-]{2,22}[A-Z0-9])(?![A-Za-z0-9]|[_-][A-Za-z0-9])");
 
   private static final Pattern HAS_LETTER = Pattern.compile("[A-Z]");

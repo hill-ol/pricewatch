@@ -16,10 +16,24 @@ export type WatchedItem = {
 
 export type PromoCodeStatus = 'VALID' | 'NOT_APPLICABLE' | 'INVALID' | 'EXPIRED'
 
+export type PromoCodeSource = 'MANUAL' | 'EMAIL'
+
+/** A store's email address and latest email. */
+export type StoreEmail = {
+    /** False without Gmail settings on the backend. */
+    enabled: boolean
+    address: string | null
+    lastEmailAt: string | null
+    lastSubject: string | null
+    /** Set while the latest email asks you to confirm. */
+    confirmLink: string | null
+}
+
 export type PromoCode = {
     id: number
     code: string
     status: PromoCodeStatus
+    source: PromoCodeSource
     discountedPrice: number | null
     checkedAt: string
 }

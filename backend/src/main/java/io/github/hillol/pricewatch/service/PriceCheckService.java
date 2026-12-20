@@ -51,7 +51,7 @@ public class PriceCheckService {
     }
   }
 
-  /** Checks one item now, so a code from an email can send its alert without waiting for the next run. */
+  /** Checks one item now, outside the schedule. */
   public void check(long itemId) {
     watchedItemRepository.findById(itemId).ifPresent(this::checkOne);
   }

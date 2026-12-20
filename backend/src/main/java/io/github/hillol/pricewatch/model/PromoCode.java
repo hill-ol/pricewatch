@@ -37,7 +37,7 @@ public class PromoCode {
   /** This item's price with the code applied. Only set while the code is VALID. */
   private BigDecimal discountedPrice;
 
-  /** Existing rows default to MANUAL: before email, every code was typed in. */
+  /** Older rows default to MANUAL. */
   @Enumerated(EnumType.STRING)
   @ColumnDefault("'MANUAL'")
   private PromoCodeSource source;

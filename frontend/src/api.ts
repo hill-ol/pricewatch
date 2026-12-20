@@ -1,4 +1,4 @@
-import type { NewItem, PricePoint, PromoCode, WatchedItem } from './types'
+import type { NewItem, PricePoint, PromoCode, StoreEmail, WatchedItem } from './types'
 
 // Every call to the backend goes through here. In dev, Vite proxies /items to the Spring Boot app.
 
@@ -76,6 +76,10 @@ export function addCode(itemId: number, code: string): Promise<{ code: PromoCode
 /** Returns the item with its best code updated. */
 export function deleteCode(itemId: number, codeId: number): Promise<WatchedItem> {
     return request(`/items/${itemId}/codes/${codeId}`, { method: 'DELETE' })
+}
+
+export function getStoreEmail(itemId: number): Promise<StoreEmail> {
+    return request(`/items/${itemId}/store-email`)
 }
 
 /**

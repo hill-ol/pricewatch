@@ -52,10 +52,7 @@ public class PromoCodeService {
     return new Change(promo, refreshBestCode(itemId));
   }
 
-  /**
-   * Checks a code found outside the item page. Saves it only if it discounts this item, so a store
-   * code meant for other products doesn't show up on every item; returns true if saved.
-   */
+  /** Saves a code from outside the item page only if it discounts the item. Returns true if saved. */
   public boolean offer(long itemId, String rawCode, PromoCodeSource source) {
     String code = normalize(rawCode);
     WatchedItem item = find(itemId);

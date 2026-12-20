@@ -16,10 +16,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
-/**
- * Reads store emails on a schedule and turns the codes in them into checked discount codes on
- * that store's items. Off when the Gmail settings are missing, like alerts.
- */
+/** Polls store emails and adds the codes that work to that store's items. Off without Gmail settings. */
 @Service
 public class InboxService {
 
@@ -55,7 +52,7 @@ public class InboxService {
 
   @Scheduled(initialDelayString = "PT30S", fixedDelayString = "${pricewatch.inbox.poll-interval:PT15M}")
   public void poll() {
-    // With nothing watched, leave the emails unread so they're still there once an item is added.
+    // Nothing watched: leave the emails unread for later.
     if (!enabled || items.count() == 0) {
       return;
     }
@@ -104,7 +101,7 @@ public class InboxService {
     gotCodes.forEach(this::checkNow);
   }
 
-  /** A new code may put the item under its target, so check it now instead of at the next run. */
+  /** A new code may reach the target, so check now. */
   private void checkNow(WatchedItem item) {
     try {
       priceChecks.check(item.getId());
