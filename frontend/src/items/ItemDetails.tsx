@@ -158,7 +158,7 @@ function ItemDetails({ item, onClose, onUpdateTarget }: Props) {
                 <div className="details__stats">
                     <Card variant="inset" className="details__stat">
                         <span className="details__label">Current</span>
-                        <span className="details__value">
+                        <span className={isAtTarget(item) ? 'details__value details__value--accent' : 'details__value'}>
                             {item.lastPrice === null ? '—' : money.format(item.lastPrice)}
                         </span>
                     </Card>

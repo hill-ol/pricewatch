@@ -10,10 +10,11 @@
     gap: 4px;
 }
 
+/* Neutral, like every target price: accent is reserved for a current price that has hit its target. */
 .target-editor__value {
     font-size: 20px;
     font-weight: 600;
-    color: var(--color-accent);
+    color: var(--color-text);
 }
 
 .target-editor__row {
@@ -25,7 +26,7 @@
 .target-editor__currency {
     font-size: 16px;
     font-weight: 600;
-    color: var(--color-accent);
+    color: var(--color-text);
 }
 
 .target-editor__actions {

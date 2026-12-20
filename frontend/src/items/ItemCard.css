@@ -75,16 +75,14 @@
     color: var(--color-text);
 }
 
+/* Price color rule (same in the details dialog): the target is always neutral, as a fixed reference;
+   the current price turns accent only once it has reached the target, so the color always means "deal". */
 .item-card--at-target .item-card__value:not(.item-card__value--target) {
     color: var(--color-accent);
 }
 
 .item-card__value--target {
     font-size: 20px;
-}
-
-.item-card--watching .item-card__value--target {
-    color: var(--color-accent);
 }
 
 .item-card__value--empty {
