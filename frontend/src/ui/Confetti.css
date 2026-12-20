@@ -1,0 +1,48 @@
+.confetti {
+    position: absolute;
+    top: 18px;
+    left: 70px;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.confetti__piece {
+    position: absolute;
+    width: 7px;
+    height: 11px;
+    background: var(--color);
+    border-radius: 2px;
+    opacity: 0;
+    animation-name: confetti-burst;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+    animation-fill-mode: forwards;
+}
+
+.confetti__piece--round {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+@keyframes confetti-burst {
+    0% {
+        opacity: 1;
+        transform: translate(0, 0) rotate(0deg) scale(0.6);
+    }
+    70% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+        /* Out along its angle, then drifting down a little as it fades. */
+        transform: translate(var(--x), calc(var(--y) + 40px)) rotate(var(--rotate)) scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .confetti {
+        display: none;
+    }
+}

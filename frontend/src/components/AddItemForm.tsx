@@ -106,7 +106,7 @@ function AddItemForm({ onAdd }: Props) {
                 <h2>Watch New Product</h2>
             </div>
             <p className="add-form__intro">
-                Paste a product link and set a target price.
+                Paste a product link, name your price, and we'll tell you when it gets there.
             </p>
 
             <Field
@@ -131,7 +131,7 @@ function AddItemForm({ onAdd }: Props) {
 
             <Field
                 label="Target price (USD)"
-                hint="You get an email when the price is at or below this."
+                hint="We'll email you the moment it hits this price or lower."
                 required
                 type="number"
                 min="0.01"

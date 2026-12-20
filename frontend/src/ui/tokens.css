@@ -88,4 +88,8 @@
 
     /* --- Motion --- */
     --duration-fast: 0.15s;
+    --duration-enter: 220ms;           /* things appearing, e.g. a dialog opening */
+    --duration-exit: 160ms;            /* things leaving: quicker, so closing never feels sluggish */
+    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);   /* decelerate into place */
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);        /* accelerate away */
 }

@@ -51,6 +51,9 @@ function PriceChart({ points, targetPrice }: Props) {
     const y = (price: number) => plotBottom - ((price - yMin) / (yMax - yMin)) * (plotBottom - plotTop)
 
     const coords = points.map((p, i) => [x(times[i]), y(p.price)] as const)
+    // The lowest price gets a little sparkle. With ties, the most recent one wins.
+    const lowestIndex = prices.lastIndexOf(Math.min(...prices))
+    const [lowX, lowY] = coords[lowestIndex]
     const linePath = coords.map(([cx, cy], i) => `${i === 0 ? 'M' : 'L'}${cx},${cy}`).join(' ')
     const areaPath = `${linePath} L${coords[coords.length - 1][0]},${plotBottom} L${coords[0][0]},${plotBottom} Z`
 
@@ -117,6 +120,12 @@ function PriceChart({ points, targetPrice }: Props) {
 
                 <path className="price-chart__area" d={areaPath} />
                 <path className="price-chart__line" d={linePath} />
+
+                <g className="price-chart__lowest" transform={`translate(${lowX}, ${lowY})`}>
+                    <title>Lowest price seen</title>
+                    <circle r={3.5} />
+                    <path className="price-chart__sparkle" d="M0 -30 L2.6 -20.6 L10 -18 L2.6 -15.4 L0 -6 L-2.6 -15.4 L-10 -18 L-2.6 -20.6 Z" />
+                </g>
 
                 {active && (
                     <g>

@@ -190,3 +190,56 @@
     aspect-ratio: 600 / 220;
     border-radius: var(--radius-md);
 }
+
+/* --- Opening and closing ---
+ * Opening: the dialog rises and grows slightly into place while the backdrop fades in.
+ * Closing (ItemDetails adds .details--closing, then closes when the exit finishes): the reverse, quicker.
+ */
+.details[open] {
+    animation: details-enter var(--duration-enter) var(--ease-out);
+}
+
+.details[open]::backdrop {
+    animation: backdrop-enter var(--duration-enter) var(--ease-out);
+}
+
+.details--closing[open] {
+    animation: details-exit var(--duration-exit) var(--ease-in) forwards;
+}
+
+.details--closing[open]::backdrop {
+    animation: backdrop-exit var(--duration-exit) var(--ease-in) forwards;
+}
+
+@keyframes details-enter {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.97);
+    }
+}
+
+@keyframes details-exit {
+    to {
+        opacity: 0;
+        transform: translateY(8px) scale(0.98);
+    }
+}
+
+@keyframes backdrop-enter {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes backdrop-exit {
+    to {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .details[open],
+    .details[open]::backdrop {
+        animation: none;
+    }
+}

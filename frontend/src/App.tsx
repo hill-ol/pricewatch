@@ -95,8 +95,8 @@ function App() {
       return (
           <Card dashed className="empty-state">
             <PackageIcon size={32} weight="duotone" />
-            <p className="empty-state__title">Nothing watched yet</p>
-            <p>Add a product with the form to start tracking its price.</p>
+            <p className="empty-state__title">Your watchlist is empty, for now</p>
+            <p>Paste a product link into the form and we'll keep an eye on the price for you.</p>
           </Card>
       )
     }

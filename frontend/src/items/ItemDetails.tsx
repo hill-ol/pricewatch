@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { MouseEvent } from 'react'
+import type { MouseEvent, SyntheticEvent } from 'react'
 import { ArrowDownIcon, ArrowUpIcon, CaretDownIcon, CaretUpIcon, XIcon } from '@phosphor-icons/react'
 import type { PricePoint, WatchedItem } from '../types'
 import { getPriceHistory } from '../api'
@@ -16,6 +16,8 @@ import TargetPriceEditor from './TargetPriceEditor'
 import './ItemDetails.css'
 
 const CHANGES_PREVIEW_COUNT = 5
+// Matches --duration-exit in tokens.css: how long the closing animation runs before the dialog closes.
+const EXIT_DURATION_MS = 160
 
 type Props = {
     item: WatchedItem
@@ -69,8 +71,33 @@ function ItemDetails({ item, onClose, onUpdateTarget }: Props) {
             .catch(() => setFailed(true))
     }, [item.id])
 
-    function close() {
+    // Closing plays the exit animation first, then really closes the dialog (which unmounts it).
+    // A timer, not animationend, decides when: it still fires if the animation is skipped or throttled.
+    const [closing, setClosing] = useState(false)
+    const closeTimer = useRef<number | undefined>(undefined)
+    useEffect(() => () => window.clearTimeout(closeTimer.current), [])
+
+    // Close the dialog and tell the parent right away. The dialog's own "close" event can arrive
+    // hundreds of milliseconds later, which would leave an invisible dialog mounted in the meantime.
+    function finishClosing() {
         dialogRef.current?.close()
+        onClose()
+    }
+
+    function close() {
+        if (!dialogRef.current || closing) return
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            finishClosing()
+            return
+        }
+        setClosing(true)
+        closeTimer.current = window.setTimeout(finishClosing, EXIT_DURATION_MS)
+    }
+
+    function handleCancel(event: SyntheticEvent<HTMLDialogElement>) {
+        // Esc would close the dialog instantly; animate it out like the other ways of closing.
+        event.preventDefault()
+        close()
     }
 
     function handleBackdropClick(event: MouseEvent<HTMLDialogElement>) {
@@ -87,10 +114,11 @@ function ItemDetails({ item, onClose, onUpdateTarget }: Props) {
     return (
         <dialog
             ref={dialogRef}
-            className="details"
+            className={closing ? 'details details--closing' : 'details'}
             tabIndex={-1}
             aria-labelledby="details-title"
             onClose={onClose}
+            onCancel={handleCancel}
             onClick={handleBackdropClick}
         >
             <div className="details__body">
@@ -163,7 +191,7 @@ function ItemDetails({ item, onClose, onUpdateTarget }: Props) {
                         </div>
                     )}
                     {points && points.length < 2 && (
-                        <p className="details__empty">The chart appears after a couple of price checks.</p>
+                        <p className="details__empty">The chart fills in after a couple of price checks. Check back soon.</p>
                     )}
                     {points && points.length >= 2 && <PriceChart points={points} targetPrice={item.targetPrice} />}
                 </section>
@@ -200,7 +228,7 @@ function ItemDetails({ item, onClose, onUpdateTarget }: Props) {
                             </Button>
                         )}
                         {changes.length === 1 && (
-                            <p className="details__sub">No price changes since tracking started.</p>
+                            <p className="details__sub">Holding steady so far: no price changes since tracking started.</p>
                         )}
                     </section>
                 )}

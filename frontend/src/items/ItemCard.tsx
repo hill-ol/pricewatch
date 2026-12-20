@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { MouseEvent } from 'react'
 import type { WatchedItem } from '../types'
 import { money } from '../format'
+import { celebrationKey, hasCelebrated, markCelebrated } from './celebrations'
 import { itemStatus } from './itemStatus'
 import type { ItemStatus } from './itemStatus'
 import BuyLink from './BuyLink'
@@ -9,6 +10,7 @@ import { Badge } from '../ui/Badge'
 import type { BadgeTone } from '../ui/Badge'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
+import { Confetti } from '../ui/Confetti'
 import { IconButton } from '../ui/IconButton'
 import { Notice } from '../ui/Notice'
 // Imported after the ui components so this file's modifiers (e.g. .item-card--at-target) win ties.
@@ -38,14 +40,31 @@ function ItemCard({ item, onOpen, onDelete }: Props) {
     const status = itemStatus(item)
     const variantNumber = item.variantId.split('/').pop()
 
-    let badgeText = 'Pending first check'
-    if (status === 'at-target') badgeText = item.alerted ? 'Alert sent' : 'At target, email not sent'
+    // Celebrate once per drop: when this card reaches its target at a price it hasn't celebrated yet.
+    // The "adjust state while rendering" pattern reacts to the key changing without an extra effect pass.
+    const dropKey = status === 'at-target' && lastPrice !== null ? celebrationKey(item.id, lastPrice) : null
+    const [seenDropKey, setSeenDropKey] = useState<string | null>(null)
+    const [celebrating, setCelebrating] = useState<string | null>(null)
+    if (dropKey !== seenDropKey) {
+        setSeenDropKey(dropKey)
+        if (dropKey && !hasCelebrated(dropKey)) setCelebrating(dropKey)
+    }
+    useEffect(() => {
+        if (celebrating) markCelebrated(celebrating)
+    }, [celebrating])
+    const endCelebration = useCallback(() => setCelebrating(null), [])
+
+    let badgeText = 'First check on its way'
+    if (status === 'at-target') badgeText = item.alerted ? 'Deal alert sent!' : 'At your price (email not sent)'
     if (status === 'watching' && lastPrice !== null) {
-        badgeText = `Watching (needs ${money.format(lastPrice - targetPrice)} drop)`
+        badgeText = `Watching: ${money.format(lastPrice - targetPrice)} to go`
     }
 
+    const classes = ['item-card', `item-card--${status}`, celebrating && 'item-card--celebrating'].filter(Boolean).join(' ')
+
     return (
-        <Card as="article" interactive className={`item-card item-card--${status}`} onClick={() => onOpen(item.id)}>
+        <Card as="article" interactive className={classes} onClick={() => onOpen(item.id)}>
+            {celebrating && <Confetti onDone={endCelebration} />}
             <div className="item-card__top">
                 <Badge tone={STATUS_TONE[status]}>{badgeText}</Badge>
                 {!confirmingRemove && (

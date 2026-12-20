@@ -84,3 +84,33 @@
     font-size: 14px;
     color: var(--color-text);
 }
+
+/* The lowest price seen: a dot on the line and a twinkling sparkle above it. */
+.price-chart__lowest circle {
+    fill: var(--color-highlight);
+}
+
+.price-chart__sparkle {
+    fill: var(--color-highlight);
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: sparkle-twinkle 2.4s ease-in-out infinite;
+}
+
+@keyframes sparkle-twinkle {
+    0%,
+    100% {
+        opacity: 1;
+        transform: scale(1) rotate(0deg);
+    }
+    50% {
+        opacity: 0.55;
+        transform: scale(0.75) rotate(15deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .price-chart__sparkle {
+        animation: none;
+    }
+}

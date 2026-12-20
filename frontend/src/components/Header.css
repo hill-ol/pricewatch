@@ -76,3 +76,36 @@
     font-size: 18px;
     font-weight: 500;
 }
+/* The bell gives a little ring on hover. */
+.topbar__logo:hover svg {
+    transform-origin: 50% 10%;
+    animation: bell-ring 0.8s ease-in-out;
+}
+
+@keyframes bell-ring {
+    0%,
+    100% {
+        transform: rotate(0deg);
+    }
+    15% {
+        transform: rotate(14deg);
+    }
+    30% {
+        transform: rotate(-12deg);
+    }
+    45% {
+        transform: rotate(8deg);
+    }
+    60% {
+        transform: rotate(-5deg);
+    }
+    75% {
+        transform: rotate(2deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .topbar__logo:hover svg {
+        animation: none;
+    }
+}
