@@ -10,6 +10,7 @@ import { Badge } from '../ui/Badge'
 import type { BadgeTone } from '../ui/Badge'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
+import { Collapse } from '../ui/Collapse'
 import { Confetti } from '../ui/Confetti'
 import { IconButton } from '../ui/IconButton'
 import { Notice } from '../ui/Notice'
@@ -80,7 +81,7 @@ function ItemCard({ item, onOpen, onDelete }: Props) {
                 )}
             </div>
 
-            {confirmingRemove && (
+            <Collapse open={confirmingRemove} className="item-card__confirm-collapse">
                 <Notice
                     tone="accent"
                     className="item-card__confirm"
@@ -103,7 +104,7 @@ function ItemCard({ item, onOpen, onDelete }: Props) {
                 >
                     Remove this item? Its price history will be deleted too.
                 </Notice>
-            )}
+            </Collapse>
 
             <ProductLink url={item.productUrl} name={item.name} className="item-card__name" />
 

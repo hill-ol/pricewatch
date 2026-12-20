@@ -36,6 +36,29 @@
     font-size: 24px;
 }
 
+/* The close ✕ spins a quarter turn on hover or keyboard focus, and as the dialog closes. */
+.details__close svg {
+    transition: transform var(--duration-enter) var(--ease-out);
+}
+
+.details__close:hover svg,
+.details__close:focus-visible svg,
+.details--closing .details__close svg {
+    transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .details__close svg {
+        transition: none;
+    }
+
+    .details__close:hover svg,
+    .details__close:focus-visible svg,
+    .details--closing .details__close svg {
+        transform: none;
+    }
+}
+
 .details__meta {
     display: flex;
     flex-wrap: wrap;
@@ -242,4 +265,14 @@
     .details[open]::backdrop {
         animation: none;
     }
+}
+
+/* The extra price changes expand under the first few. The section's 10px gap is cancelled so the
+   two lists read as one, and the top border restores the divider between them. */
+.details__more-collapse {
+    margin-top: -10px;
+}
+
+.details__changes--more {
+    border-top: 1px solid var(--color-border);
 }

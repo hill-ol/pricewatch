@@ -6,9 +6,17 @@
     gap: 8px;
 }
 
+/* The at-target highlight band is an inset shadow, not a thick top border: a 4px border meeting 1px
+   sides on rounded corners draws lopsided corners, while an inset shadow follows the curve exactly. */
 .item-card--at-target {
+    --item-card-band: inset 0 4px 0 var(--color-highlight);
     border-color: var(--color-accent-border);
-    border-top: 4px solid var(--color-highlight);
+    box-shadow: var(--item-card-band);
+}
+
+/* Keep the band when the card's hover shadow is added (this rule beats Card's hover rule on order). */
+.item-card--at-target:hover {
+    box-shadow: var(--item-card-band), var(--shadow-card-hover);
 }
 
 .item-card__top {
@@ -121,4 +129,14 @@
     .item-card--celebrating .item-card__top .badge {
         animation: none;
     }
+}
+
+/* The remove bar slides open between the top row and the title. The card's 8px gap is moved inside
+   the collapsing box, so it opens and closes with the bar instead of jumping at the end. */
+.item-card__confirm-collapse {
+    margin-top: -8px;
+}
+
+.item-card__confirm-collapse .item-card__confirm {
+    margin-top: 8px;
 }

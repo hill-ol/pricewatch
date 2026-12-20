@@ -33,3 +33,22 @@
     gap: 4px;
 }
 
+
+/* Switching between "$350 ✏️" and the input fades the new state in, instead of snapping. React swaps
+   the element (a div and a form), so each state plays this as it appears. */
+.target-editor {
+    animation: target-editor-in var(--duration-enter) var(--ease-out);
+}
+
+@keyframes target-editor-in {
+    from {
+        opacity: 0;
+        transform: translateY(3px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .target-editor {
+        animation: none;
+    }
+}

@@ -7,17 +7,17 @@ import { dateTime, money, shortDate } from '../format'
 import { isAtTarget } from './itemStatus'
 import BuyLink from './BuyLink'
 import { Button } from '../ui/Button'
+import { Collapse } from '../ui/Collapse'
 import { Card } from '../ui/Card'
 import { IconButton } from '../ui/IconButton'
 import { Skeleton } from '../ui/Skeleton'
+import { EXIT_DURATION_MS, prefersReducedMotion } from '../ui/motion'
 import PriceChart from './PriceChart'
 import ProductLink from './ProductLink'
 import TargetPriceEditor from './TargetPriceEditor'
 import './ItemDetails.css'
 
 const CHANGES_PREVIEW_COUNT = 5
-// Matches --duration-exit in tokens.css: how long the closing animation runs before the dialog closes.
-const EXIT_DURATION_MS = 160
 
 type Props = {
     item: WatchedItem
@@ -86,7 +86,7 @@ function ItemDetails({ item, onClose, onUpdateTarget }: Props) {
 
     function close() {
         if (!dialogRef.current || closing) return
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if (prefersReducedMotion()) {
             finishClosing()
             return
         }
@@ -109,7 +109,21 @@ function ItemDetails({ item, onClose, onUpdateTarget }: Props) {
     const loading = !failed && points === null
     const changes = points ? priceChanges(points) : []
     const hiddenChangeCount = changes.length - CHANGES_PREVIEW_COUNT
-    const visibleChanges = showAllChanges ? changes : changes.slice(0, CHANGES_PREVIEW_COUNT)
+    // One row of the price changes list; the first few always show, the rest expand with "Show all".
+    const renderChange = ({ point, delta }: PriceChange) => (
+        <li key={point.checkedAt}>
+            <span className="details__change-date">{dateTime.format(new Date(point.checkedAt))}</span>
+            <span className="details__change-price">{money.format(point.price)}</span>
+            {delta === null ? (
+                <span className="details__delta">Started tracking</span>
+            ) : (
+                <span className={`details__delta ${delta < 0 ? 'details__delta--down' : ''}`}>
+                    {delta < 0 ? <ArrowDownIcon size={12} /> : <ArrowUpIcon size={12} />}
+                    {money.format(Math.abs(delta))}
+                </span>
+            )}
+        </li>
+    )
 
     return (
         <dialog
@@ -132,7 +146,13 @@ function ItemDetails({ item, onClose, onUpdateTarget }: Props) {
                             <span>Variant #{item.variantId.split('/').pop()}</span>
                         </div>
                     </div>
-                    <IconButton label="Close" size="md" icon={<XIcon size={20} />} onClick={close} />
+                    <IconButton
+                        label="Close"
+                        size="md"
+                        className="details__close"
+                        icon={<XIcon size={20} />}
+                        onClick={close}
+                    />
                 </header>
 
                 <div className="details__stats">
@@ -200,21 +220,13 @@ function ItemDetails({ item, onClose, onUpdateTarget }: Props) {
                     <section className="details__section">
                         <h3>Price changes</h3>
                         <ul className="details__changes">
-                            {visibleChanges.map(({ point, delta }) => (
-                                <li key={point.checkedAt}>
-                                    <span className="details__change-date">{dateTime.format(new Date(point.checkedAt))}</span>
-                                    <span className="details__change-price">{money.format(point.price)}</span>
-                                    {delta === null ? (
-                                        <span className="details__delta">Started tracking</span>
-                                    ) : (
-                                        <span className={`details__delta ${delta < 0 ? 'details__delta--down' : ''}`}>
-                                            {delta < 0 ? <ArrowDownIcon size={12} /> : <ArrowUpIcon size={12} />}
-                                            {money.format(Math.abs(delta))}
-                                        </span>
-                                    )}
-                                </li>
-                            ))}
+                            {changes.slice(0, CHANGES_PREVIEW_COUNT).map(renderChange)}
                         </ul>
+                        <Collapse open={showAllChanges} className="details__more-collapse">
+                            <ul className="details__changes details__changes--more">
+                                {changes.slice(CHANGES_PREVIEW_COUNT).map(renderChange)}
+                            </ul>
+                        </Collapse>
                         {hiddenChangeCount > 0 && (
                             <Button
                                 variant="ghost"

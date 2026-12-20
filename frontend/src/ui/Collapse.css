@@ -1,0 +1,39 @@
+/* Animating grid rows from 0fr to 1fr grows the box to its content's natural height, whatever it is. */
+.collapse {
+    display: grid;
+    grid-template-rows: 1fr;
+}
+
+.collapse__inner {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.collapse--enter {
+    animation: collapse-open var(--duration-enter) var(--ease-out);
+}
+
+.collapse--exit {
+    animation: collapse-close var(--duration-exit) var(--ease-in) forwards;
+}
+
+@keyframes collapse-open {
+    from {
+        grid-template-rows: 0fr;
+        opacity: 0;
+    }
+}
+
+@keyframes collapse-close {
+    to {
+        grid-template-rows: 0fr;
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .collapse--enter,
+    .collapse--exit {
+        animation: none;
+    }
+}
