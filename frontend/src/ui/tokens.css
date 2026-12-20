@@ -21,6 +21,9 @@
     --font-weight-body: 400;
     --line-height-body: 1.5;
     --measure: 75ch;                    /* max line length for running text */
+    /* Tabular figures (body rule) leave gaps around narrow digits like "1" at large sizes; this pulls
+       big prices (20px and up) back together while keeping the digits equal-width. */
+    --letter-spacing-numerals: -0.035em;
 
     /* --- Palette: "Ink & terracotta" ---
      * Editorial and warm: terracotta accent and inky navy text on sand paper, deep blue for highlights.

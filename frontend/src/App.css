@@ -15,7 +15,17 @@
 
 @media (max-width: 900px) {
     .layout {
-        grid-template-columns: 1fr;
+        /* minmax(0, 1fr), not 1fr: a plain 1fr column won't shrink below its content's natural
+           width, so a long line inside a card would push the page wider than the screen. */
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Phones: 16px side margins instead of 40px. */
+@media (max-width: 600px) {
+    .layout {
+        gap: 16px;
+        padding: 0 16px 32px;
     }
 }
 

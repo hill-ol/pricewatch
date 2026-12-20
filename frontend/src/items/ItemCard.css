@@ -37,7 +37,8 @@
 
 .item-card__meta {
     display: flex;
-    gap: 10px;
+    flex-wrap: wrap; /* the store and variant drop to separate lines when space runs out */
+    gap: 6px 10px;
     align-items: center;
     font-size: 13px;
     color: var(--color-text-muted);
@@ -72,6 +73,7 @@
 .item-card__value {
     font-size: 28px;
     font-weight: 600;
+    letter-spacing: var(--letter-spacing-numerals);
     color: var(--color-text);
 }
 
@@ -89,6 +91,7 @@
     font-size: 20px;
     font-style: italic;
     font-weight: 400;
+    letter-spacing: normal; /* words, not figures: no numeral tightening */
     color: var(--color-text-muted);
 }
 
@@ -137,4 +140,24 @@
 
 .item-card__confirm-collapse .item-card__confirm {
     margin-top: 8px;
+}
+
+/* Phones: tighter padding, the price row wraps instead of overflowing, and Purchase becomes a
+   full-width button on its own line, an easy thumb target. */
+@media (max-width: 600px) {
+    .item-card {
+        padding: 16px;
+    }
+
+    .item-card__prices {
+        flex-wrap: wrap;
+        gap: 12px 28px;
+        padding: 12px 14px;
+    }
+
+    .item-card__buy {
+        flex-basis: 100%;
+        margin-left: 0;
+        padding-block: 10px;
+    }
 }

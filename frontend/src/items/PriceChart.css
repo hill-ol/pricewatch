@@ -114,3 +114,24 @@
         animation: none;
     }
 }
+
+/* Phones: the chart's SVG scales down to about half size, and its text and lines shrink with it
+   (12px labels would render near 7px). These sizes are in SVG units, so they come out around 11px. */
+@media (max-width: 600px) {
+    .price-chart__svg {
+        overflow: visible; /* larger y-axis labels may reach just past the left edge */
+    }
+
+    .price-chart__axis,
+    .price-chart__target-label {
+        font-size: 21px;
+    }
+
+    .price-chart__line {
+        stroke-width: 4.5;
+    }
+
+    .price-chart__target {
+        stroke-width: 2.5;
+    }
+}

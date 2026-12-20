@@ -97,3 +97,19 @@
     font-size: 16px;
     border-radius: var(--radius-lg);
 }
+
+/* Touch screens: the small sizes get a taller invisible tap area (about 44px). It grows only
+   vertically, so side-by-side buttons like Save / Cancel don't steal each other's taps. */
+@media (pointer: coarse) {
+    .button--xs,
+    .button--sm {
+        position: relative;
+    }
+
+    .button--xs::after,
+    .button--sm::after {
+        content: '';
+        position: absolute;
+        inset: -10px 0;
+    }
+}

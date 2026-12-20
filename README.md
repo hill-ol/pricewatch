@@ -2,39 +2,61 @@
 
 [![CI](https://github.com/hill-ol/pricewatch/actions/workflows/ci.yml/badge.svg)](https://github.com/hill-ol/pricewatch/actions/workflows/ci.yml)
 
-A self-hosted price tracker for Shopify stores. Paste a product link, set a target price, and PriceWatch checks the price on a schedule and emails you when it drops to your target or below.
+A self-hosted price tracker for Shopify stores. Paste a product link, name your price, and PriceWatch checks the price on a schedule and emails you when it drops to your target or below.
 
-![PriceWatch dashboard](docs/screenshot.png)
+![The PriceWatch dashboard: an "Add product" form beside two watched items, one at its target price with a Purchase button, one still $25 above its target](docs/dashboard.jpg)
 
 ## Features
 
-- **Track any Shopify product variant.** Paste a product URL (with `?variant=`) and PriceWatch reads the price straight from the store's public Storefront GraphQL API. No scraping, no API key.
-- **Scheduled checks.** Every watched item is re-checked every 6 hours (configurable), and every result is saved as price history.
-- **One alert per price drop.** You get one email when an item drops to your target. If the price goes back above the target, the alert resets so you'll hear about the next drop. If an email fails to send, it's retried on the next run.
-- **Dashboard.** A React UI to add and remove items and see the current price, your target, and alert status for each one. Click a card to open a details view with an interactive price-history chart, lowest/highest prices seen, and a log of every price change.
+- **Track any Shopify product variant.** Paste a product URL (with `?variant=`) and PriceWatch reads the price from the store's public Storefront GraphQL API. No scraping and no API key.
+- **Scheduled checks with full history.** Every item is re-checked every 6 hours (configurable), and every result is kept as price history.
+- **One alert per price drop.** You get one email when an item reaches your target. If the price climbs back above it, the alert re-arms for the next drop; if an email fails, it's retried on the next run.
+- **Details view.** Click any item for an interactive price chart (with your target line and a marker on the lowest price seen), lowest and highest prices, and a log of every price change.
+- **Edit targets in place.** Change a target price from the details view; the alert state updates to match.
+- **Works on phones.** The layout adapts down to 320px wide, with full-width buttons and larger tap areas on touch screens.
+- **Thoughtful UI touches.** Loading skeletons shaped like the real content, smooth open and close transitions, and a small confetti celebration the first time an item hits its target. All motion respects the system "reduce motion" setting.
+
+![The details view for one item: current, target, lowest and highest prices, a price-history chart with the target line, and a list of recent price changes](docs/details.jpg)
 
 ## Tech stack
 
 | Layer    | Tech |
 |----------|------|
-| Backend  | Java 21, Spring Boot 4 (Web MVC, Data JPA, Mail, Scheduling) |
+| Backend  | Java 21, Spring Boot 4 (Web MVC, Data JPA, Validation, Mail, Scheduling) |
 | Database | H2 (file-based) |
-| Frontend | React 19, TypeScript, Vite |
+| Frontend | React 19, TypeScript, Vite, Phosphor Icons |
 | External | Shopify Storefront GraphQL API, SMTP (Gmail) |
+| CI       | GitHub Actions: backend tests, frontend lint and build |
 
 ## How it works
 
 ```
-React UI ──REST──▶ WatchedItemController ──▶ WatchedItemRepository (H2)
-                                                   ▲
-              @Scheduled PriceCheckService ────────┘
+React UI ──REST──▶ WatchedItemController ──▶ WatchedItemService ──▶ repositories (H2)
+                   (validation, errors        (business rules,          ▲
+                    as RFC 9457 JSON)           transactions)           │
+                                                                        │
+              @Scheduled PriceCheckService ─────────────────────────────┘
                  │                 │
                  ▼                 ▼
-          PriceSource         Notifier
+          PriceSource          Notifier
      (ShopifyPriceSource)  (EmailNotifier)
 ```
 
-`PriceCheckService` depends only on the `PriceSource` and `Notifier` interfaces, so you could add another store or notification channel (SMS, Slack, etc.) without changing the scheduling or alert logic.
+- **Layers.** The controller only translates HTTP; `WatchedItemService` owns the business rules and transactions; repositories own persistence.
+- **Pluggable sources and channels.** `PriceCheckService` depends only on the `PriceSource` and `Notifier` interfaces, so another store or notification channel (SMS, Slack) needs no change to the scheduling or alert logic.
+- **No lost edits.** A price check and a target change can touch the same item at once. The check fetches the price first and then reloads the item before saving, and JPA optimistic locking (`@Version`) rejects a stale save instead of silently overwriting a newer change. The API answers such a clash with `409 Conflict`.
+- **Resilient fetching.** Shopify requests have connect and read timeouts, so one slow store can't stall every check, and one failing item never stops the rest.
+- **Safe input.** Requests are validated: the store must be a plain public hostname (blocking requests to `localhost`, IP addresses and the like) and product links must be `http(s)` (blocking `javascript:` links).
+- **Clear errors.** Every error is an RFC 9457 problem response; validation errors name each failing field, and the UI shows the message next to that field.
+
+## Frontend design system
+
+The UI is built from a small in-app component library in [`frontend/src/ui`](frontend/src/ui):
+
+- **Design tokens** ([`tokens.css`](frontend/src/ui/tokens.css)): every color, radius, shadow, font and timing value lives in one file, so a palette change is a single-file edit. All text colors meet WCAG AA contrast.
+- **Components:** `Button`, `IconButton`, `Badge`, `Card`, `Field`, `Input`, `Notice`, `Collapse`, `Skeleton` and `Confetti`.
+- **Accessibility built in:** `IconButton` requires a label, `Field` links its label, hint and error to the input automatically, notices announce themselves to screen readers, and every control has a visible keyboard focus style.
+- **Typography:** Bodoni Moda for the page title and Public Sans for everything else, both self-hosted (no calls to Google Fonts).
 
 ## Running locally
 
@@ -42,7 +64,7 @@ React UI ──REST──▶ WatchedItemController ──▶ WatchedItemReposito
 
 ### 1. Backend
 
-Set the email settings. For Gmail, `MAIL_PASSWORD` must be an [app password](https://support.google.com/accounts/answer/185833), not your normal password.
+Set the email settings (optional: without them the app runs, and alerts just log a failure). For Gmail, `MAIL_PASSWORD` must be an [app password](https://support.google.com/accounts/answer/185833), not your normal password.
 
 ```bash
 export MAIL_USERNAME=you@gmail.com
@@ -56,12 +78,6 @@ cd backend
 ```
 
 The API runs on `http://localhost:8080`. Data is stored in `~/pricewatch/`.
-
-To check more often while testing, set the interval as an ISO-8601 duration:
-
-```bash
-./mvnw spring-boot:run -Dspring-boot.run.arguments=--pricewatch.check-interval=PT5M
-```
 
 ### 2. Frontend
 
@@ -77,19 +93,78 @@ Open `http://localhost:5173`. The Vite dev server proxies `/items` to the backen
 
 On any Shopify store, open a product, select a size or option so the URL includes `?variant=...`, and paste that URL into the form.
 
+### Configuration
+
+Set these in `backend/src/main/resources/application.properties`, or pass them as `--name=value` arguments:
+
+| Setting | Default | What it does |
+|---------|---------|--------------|
+| `pricewatch.check-interval` | `PT6H` | How often prices are checked (ISO-8601 duration, e.g. `PT5M` while testing) |
+| `pricewatch.shopify.api-version` | `2026-07` | Shopify Storefront API version; Shopify retires each version after about a year |
+| `pricewatch.shopify.connect-timeout` | `5s` | How long to wait to connect to a store |
+| `pricewatch.shopify.read-timeout` | `10s` | How long to wait for a store's response |
+| `pricewatch.alert-email` | `$ALERT_EMAIL` | Where price-drop emails go |
+
 ## API
 
 | Method   | Path          | Description |
 |----------|---------------|-------------|
-| `GET`    | `/items`      | List watched items |
-| `POST`   | `/items`      | Add an item: `{ name, productUrl, storeDomain, variantId, targetPrice }`. Returns 400 if a field is missing or `targetPrice` isn't positive |
-| `PATCH`  | `/items/{id}` | Change the target: `{ targetPrice }`. If the current price is now above the new target, the alert is re-armed |
+| `GET`    | `/items`      | List watched items, oldest first |
+| `POST`   | `/items`      | Add an item: `{ name, productUrl, storeDomain, variantId, targetPrice }` |
+| `PATCH`  | `/items/{id}` | Change the target: `{ targetPrice }`. If the current price is now above it, the alert re-arms |
 | `GET`    | `/items/{id}/history` | Price checks for an item, oldest first: `[{ price, checkedAt }]` |
 | `DELETE` | `/items/{id}` | Stop watching an item (also deletes its price history) |
 
-## Running tests
+Errors use [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details, for example:
+
+```json
+{
+  "status": 400,
+  "title": "Bad Request",
+  "detail": "Some fields are invalid.",
+  "errors": { "storeDomain": "must be a store hostname like example.myshopify.com" }
+}
+```
+
+## Tests
+
+The backend has 63 tests, each at the level that fits what it checks:
+
+| Level | Covers |
+|-------|--------|
+| Unit tests | Alert rules (one email per drop, re-arming, retries), target changes, email content |
+| HTTP client tests | Shopify responses and failures against a mock server, plus a real hanging server to prove the timeouts work |
+| MockMvc | Every endpoint's status codes, validation (including the security rules above) and error bodies |
+| Real database (H2) | Service queries and delete cascades, and that optimistic locking rejects a stale save |
 
 ```bash
 cd backend
 ./mvnw test
 ```
+
+CI also lints and builds the frontend on every push:
+
+```bash
+cd frontend
+npm run lint
+npm run build
+```
+
+## Project structure
+
+```
+backend/src/main/java/io/github/hillol/pricewatch/
+  controller/   REST endpoints and the problem-detail error handler
+  service/      business rules, scheduled price checks, Shopify client, email
+  model/        JPA entities (watched items and price checks)
+  repository/   Spring Data repositories
+frontend/src/
+  ui/           design tokens and the component library
+  items/        item card, details view, price chart, target editor
+  components/   page header and the add-item form
+  api.ts        every call to the backend, with typed errors
+```
+
+## Known limitations
+
+- **Single user:** there are no accounts; it's meant to be self-hosted for one person.

@@ -109,3 +109,38 @@
         animation: none;
     }
 }
+
+/* Phones: 16px side margins, and the summary chips wrap below the title (sharing the row evenly)
+   instead of squeezing it onto three lines. */
+@media (max-width: 600px) {
+    .topbar {
+        padding: 12px 16px;
+    }
+
+    .page-heading {
+        flex-wrap: wrap;
+        gap: 16px;
+        margin: 24px auto 20px;
+        padding: 0 16px;
+    }
+
+    /* Smaller to fit a phone, but Bodoni Moda must stay at 32px or more (typography rules). */
+    .page-heading h1 {
+        font-size: 34px;
+    }
+
+    .summary {
+        width: 100%;
+    }
+
+    .summary__chip {
+        flex: 1;
+    }
+}
+
+/* Very narrow phones (e.g. 320px): drop the decorative chip icons so "1 Price Drop" stays on one line. */
+@media (max-width: 360px) {
+    .summary__chip > svg {
+        display: none;
+    }
+}
