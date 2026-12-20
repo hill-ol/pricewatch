@@ -3,7 +3,7 @@ import type { MouseEvent, SyntheticEvent } from 'react'
 import { ArrowDownIcon, ArrowUpIcon, CaretDownIcon, CaretUpIcon, XIcon } from '@phosphor-icons/react'
 import type { PricePoint, WatchedItem } from '../types'
 import { getPriceHistory } from '../api'
-import { dateTime, money, shortDate } from '../format'
+import { dateTime, money, shopDomain, shortDate } from '../format'
 import { currentPrice, isAtTarget, usesCode } from './itemStatus'
 import BuyLink from './BuyLink'
 import { Button } from '../ui/Button'
@@ -14,6 +14,7 @@ import { Skeleton } from '../ui/Skeleton'
 import { EXIT_DURATION_MS, prefersReducedMotion } from '../ui/motion'
 import PriceChart from './PriceChart'
 import PromoCodes from './PromoCodes'
+import StoreEmails from './StoreEmails'
 import ProductLink from './ProductLink'
 import TargetPriceEditor from './TargetPriceEditor'
 import './ItemDetails.css'
@@ -144,7 +145,7 @@ function ItemDetails({ item, onClose, onUpdateTarget, onItemChange }: Props) {
                             <ProductLink url={item.productUrl} name={item.name} />
                         </h2>
                         <div className="details__meta">
-                            <span className="details__store">{item.storeDomain}</span>
+                            <span className="details__store">{shopDomain(item)}</span>
                             <span>Variant #{item.variantId.split('/').pop()}</span>
                         </div>
                     </div>
@@ -251,6 +252,8 @@ function ItemDetails({ item, onClose, onUpdateTarget, onItemChange }: Props) {
                         )}
                     </section>
                 )}
+
+                <StoreEmails item={item} />
 
                 <PromoCodes item={item} onItemChange={onItemChange} />
 

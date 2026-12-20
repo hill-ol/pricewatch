@@ -100,6 +100,7 @@ function PromoCodes({ item, onItemChange }: Props) {
                         >
                             <span className="promo-codes__code">{code.code}</span>
                             <span className="promo-codes__status">{describe(code)}</span>
+                            {code.source === 'EMAIL' && <span className="promo-codes__source">From email</span>}
                             <IconButton
                                 label={`Remove code ${code.code}`}
                                 title="Remove"

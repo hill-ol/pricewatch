@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { CheckIcon, CopyIcon } from '@phosphor-icons/react'
 import type { StoreEmail, WatchedItem } from '../types'
 import { getStoreEmail } from '../api'
-import { dateTime } from '../format'
+import { dateTime, host, shopDomain } from '../format'
 import { Button, ButtonLink } from '../ui/Button'
 import { Skeleton } from '../ui/Skeleton'
 import './StoreEmails.css'
@@ -12,15 +12,6 @@ type Props = {
 }
 
 const COPIED_MS = 2000
-
-/** Anyone can email a store address, so the confirm button says which site it opens. */
-function linkHost(url: string): string {
-    try {
-        return new URL(url).hostname.replace(/^www\./, '')
-    } catch {
-        return 'the linked site'
-    }
-}
 
 /** The address to sign up for a store's emails with. Codes that work are added to the item. */
 function StoreEmails({ item }: Props) {
@@ -76,7 +67,7 @@ function StoreEmails({ item }: Props) {
         body = (
             <>
                 <p className="store-emails__text">
-                    Sign up for {item.storeDomain}'s emails with this address. Codes that work for this item are
+                    Sign up for {shopDomain(item)}'s emails with this address. Codes that work for this item are
                     added below automatically.
                 </p>
                 <div className="store-emails__address">
@@ -103,7 +94,7 @@ function StoreEmails({ item }: Props) {
                             >
                                 Confirm subscription
                             </ButtonLink>
-                            <span className="details__sub">Opens {linkHost(confirmLink)}</span>
+                            <span className="details__sub">Opens {host(confirmLink) ?? 'the linked site'}</span>
                         </div>
                     </div>
                 )}

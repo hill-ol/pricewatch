@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { MouseEvent } from 'react'
 import type { WatchedItem } from '../types'
-import { money } from '../format'
+import { money, shopDomain } from '../format'
 import { celebrationKey, hasCelebrated, markCelebrated } from './celebrations'
 import { currentPrice, itemStatus, usesCode } from './itemStatus'
 import type { ItemStatus } from './itemStatus'
@@ -111,7 +111,7 @@ function ItemCard({ item, onOpen, onDelete }: Props) {
             <ProductLink url={item.productUrl} name={item.name} className="item-card__name" />
 
             <div className="item-card__meta">
-                <span className="item-card__store">{item.storeDomain}</span>
+                <span className="item-card__store">{shopDomain(item)}</span>
                 <span>Variant #{variantNumber}</span>
             </div>
 
