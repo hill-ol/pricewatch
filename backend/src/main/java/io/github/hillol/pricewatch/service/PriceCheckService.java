@@ -51,6 +51,11 @@ public class PriceCheckService {
     }
   }
 
+  /** Checks one item now, so a code from an email can send its alert without waiting for the next run. */
+  public void check(long itemId) {
+    watchedItemRepository.findById(itemId).ifPresent(this::checkOne);
+  }
+
   private void checkOne(WatchedItem snapshot) {
     // The fetch is the slow part, so do it before reloading the item. Applying the result to
     // a fresh copy keeps any target change made in the meantime instead of overwriting it.

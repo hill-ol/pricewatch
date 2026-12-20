@@ -52,7 +52,10 @@ public class PromoCodeService {
     return new Change(promo, refreshBestCode(itemId));
   }
 
-  /** Checks a code found outside the item page. Saves it only if the store recognizes it; returns true if saved. */
+  /**
+   * Checks a code found outside the item page. Saves it only if it discounts this item, so a store
+   * code meant for other products doesn't show up on every item; returns true if saved.
+   */
   public boolean offer(long itemId, String rawCode, PromoCodeSource source) {
     String code = normalize(rawCode);
     WatchedItem item = find(itemId);
@@ -60,7 +63,7 @@ public class PromoCodeService {
       return false;
     }
     CodeCheck check = check(item, code);
-    if (check.status() == PromoCodeStatus.INVALID) {
+    if (check.status() != PromoCodeStatus.VALID) {
       return false;
     }
     PromoCode promo = new PromoCode(item, code, source, Instant.now());

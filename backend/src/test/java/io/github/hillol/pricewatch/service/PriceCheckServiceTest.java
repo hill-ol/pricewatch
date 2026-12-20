@@ -65,6 +65,18 @@ class PriceCheckServiceTest {
   }
 
   @Test
+  void checksOneItemOnRequest() {
+    WatchedItem item = item("blanket", "100.00");
+    when(watchedItemRepository.findById(item.getId())).thenReturn(Optional.of(item));
+    givenCurrentPrice(item, "90.00");
+
+    service.check(item.getId());
+
+    verify(notifier).sendPriceDrop(item, new BigDecimal("90.00"));
+    verify(watchedItemRepository, never()).findAll();
+  }
+
+  @Test
   void sendsAlertWhenPriceDropsToTarget() {
     WatchedItem item = item("blanket", "100.00");
     givenWatched(item);
