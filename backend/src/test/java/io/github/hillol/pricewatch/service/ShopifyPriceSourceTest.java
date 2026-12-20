@@ -90,7 +90,7 @@ class ShopifyPriceSourceTest {
   @Test
   void requestFactoryGivesUpOnServerThatNeverResponds() throws IOException {
     RestClient client = RestClient.builder()
-        .requestFactory(ShopifyPriceSource.requestFactory(Duration.ofSeconds(1), Duration.ofMillis(200)))
+        .requestFactory(ShopifyStorefrontClient.requestFactory(Duration.ofSeconds(1), Duration.ofMillis(200)))
         .build();
 
     try (HangingServer hanging = HangingServer.start()) {
