@@ -13,7 +13,7 @@ type Props = {
 
 const COPIED_MS = 2000
 
-/** Anyone can email a store address, so the button shows where the link really goes. */
+/** Anyone can email a store address, so the confirm button says which site it opens. */
 function linkHost(url: string): string {
     try {
         return new URL(url).hostname.replace(/^www\./, '')
@@ -93,15 +93,18 @@ function StoreEmails({ item }: Props) {
                 {confirmLink && (
                     <div className="store-emails__confirm">
                         <span className="store-emails__text">An email asks you to confirm the subscription.</span>
-                        <ButtonLink
-                            href={confirmLink}
-                            target="_blank"
-                            rel="noreferrer"
-                            size="sm"
-                            onClick={() => setOpenedLink(confirmLink)}
-                        >
-                            Confirm on {linkHost(confirmLink)}
-                        </ButtonLink>
+                        <div className="store-emails__action">
+                            <ButtonLink
+                                href={confirmLink}
+                                target="_blank"
+                                rel="noreferrer"
+                                size="sm"
+                                onClick={() => setOpenedLink(confirmLink)}
+                            >
+                                Confirm subscription
+                            </ButtonLink>
+                            <span className="details__sub">Opens {linkHost(confirmLink)}</span>
+                        </div>
                     </div>
                 )}
                 <p className="details__sub">
