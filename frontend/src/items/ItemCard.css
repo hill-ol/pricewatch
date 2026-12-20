@@ -161,3 +161,9 @@
         padding-block: 10px;
     }
 }
+
+.item-card__code {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-accent-text);
+}

@@ -5,9 +5,21 @@ import type { WatchedItem } from '../types'
 // otherwise hide a live deal.
 export type ItemStatus = 'pending' | 'at-target' | 'watching'
 
+/** What you'd pay now: the price with the best working code when that's lower, otherwise the regular price. */
+export function currentPrice(item: WatchedItem): number | null {
+    return item.effectivePrice ?? item.lastPrice
+}
+
+/** True when the current price comes from a discount code rather than the store's own price. */
+export function usesCode(item: WatchedItem): boolean {
+    const price = currentPrice(item)
+    return item.bestCode !== null && price !== null && item.lastPrice !== null && price < item.lastPrice
+}
+
 export function itemStatus(item: WatchedItem): ItemStatus {
-    if (item.lastPrice === null) return 'pending'
-    return item.lastPrice <= item.targetPrice ? 'at-target' : 'watching'
+    const price = currentPrice(item)
+    if (price === null) return 'pending'
+    return price <= item.targetPrice ? 'at-target' : 'watching'
 }
 
 export function isAtTarget(item: WatchedItem): boolean {

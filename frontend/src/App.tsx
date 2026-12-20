@@ -49,6 +49,10 @@ function App() {
     setItems((prev) => prev.map((item) => (item.id === id ? updated : item)))
   }
 
+  function handleItemChange(updated: WatchedItem) {
+    setItems((prev) => prev.map((item) => (item.id === updated.id ? updated : item)))
+  }
+
   async function handleDelete(id: number) {
     setNotice(null)
     const removeFromList = () => setItems((prev) => prev.filter((item) => item.id !== id))
@@ -123,6 +127,7 @@ function App() {
                 item={selectedItem}
                 onClose={() => setSelectedId(null)}
                 onUpdateTarget={handleUpdateTarget}
+                onItemChange={handleItemChange}
             />
         )}
       </>

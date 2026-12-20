@@ -3,7 +3,7 @@ import type { MouseEvent } from 'react'
 import type { WatchedItem } from '../types'
 import { money } from '../format'
 import { celebrationKey, hasCelebrated, markCelebrated } from './celebrations'
-import { itemStatus } from './itemStatus'
+import { currentPrice, itemStatus, usesCode } from './itemStatus'
 import type { ItemStatus } from './itemStatus'
 import BuyLink from './BuyLink'
 import { Badge } from '../ui/Badge'
@@ -38,12 +38,14 @@ function stop(event: MouseEvent) {
 function ItemCard({ item, onOpen, onDelete }: Props) {
     const [confirmingRemove, setConfirmingRemove] = useState(false)
     const { lastPrice, targetPrice } = item
+    const price = currentPrice(item)
+    const withCode = usesCode(item)
     const status = itemStatus(item)
     const variantNumber = item.variantId.split('/').pop()
 
     // Celebrate once per drop: when this card reaches its target at a price it hasn't celebrated yet.
     // The "adjust state while rendering" pattern reacts to the key changing without an extra effect pass.
-    const dropKey = status === 'at-target' && lastPrice !== null ? celebrationKey(item.id, lastPrice) : null
+    const dropKey = status === 'at-target' && price !== null ? celebrationKey(item.id, price) : null
     const [seenDropKey, setSeenDropKey] = useState<string | null>(null)
     const [celebrating, setCelebrating] = useState<string | null>(null)
     if (dropKey !== seenDropKey) {
@@ -57,8 +59,8 @@ function ItemCard({ item, onOpen, onDelete }: Props) {
 
     let badgeText = 'First check on its way'
     if (status === 'at-target') badgeText = item.alerted ? 'Deal alert sent!' : 'At your price (email not sent)'
-    if (status === 'watching' && lastPrice !== null) {
-        badgeText = `Watching: ${money.format(lastPrice - targetPrice)} to go`
+    if (status === 'watching' && price !== null) {
+        badgeText = `Watching: ${money.format(price - targetPrice)} to go`
     }
 
     const classes = ['item-card', `item-card--${status}`, celebrating && 'item-card--celebrating'].filter(Boolean).join(' ')
@@ -121,15 +123,20 @@ function ItemCard({ item, onOpen, onDelete }: Props) {
                     ) : (
                         <span className="item-card__value">{money.format(lastPrice)}</span>
                     )}
-                    {status === 'at-target' && lastPrice !== null && (
+                    {withCode && price !== null && (
+                        <span className="item-card__code">
+                            {money.format(price)} with {item.bestCode}
+                        </span>
+                    )}
+                    {status === 'at-target' && price !== null && (
                         <Badge
                             tone="accent"
                             variant="solid"
                             className="item-card__drop"
-                            icon={lastPrice < targetPrice ? <ArrowDownIcon size={12} /> : undefined}
+                            icon={price < targetPrice ? <ArrowDownIcon size={12} /> : undefined}
                         >
-                            {lastPrice < targetPrice
-                                ? `${money.format(targetPrice - lastPrice)} below target`
+                            {price < targetPrice
+                                ? `${money.format(targetPrice - price)} below target`
                                 : 'At your target'}
                         </Badge>
                     )}
@@ -141,7 +148,7 @@ function ItemCard({ item, onOpen, onDelete }: Props) {
                 </div>
 
                 {status === 'at-target' && (
-                    <BuyLink url={item.productUrl} className="item-card__buy" />
+                    <BuyLink url={item.productUrl} code={withCode ? item.bestCode : null} className="item-card__buy" />
                 )}
             </Card>
 

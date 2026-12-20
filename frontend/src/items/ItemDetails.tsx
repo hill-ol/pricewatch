@@ -4,7 +4,7 @@ import { ArrowDownIcon, ArrowUpIcon, CaretDownIcon, CaretUpIcon, XIcon } from '@
 import type { PricePoint, WatchedItem } from '../types'
 import { getPriceHistory } from '../api'
 import { dateTime, money, shortDate } from '../format'
-import { isAtTarget } from './itemStatus'
+import { currentPrice, isAtTarget, usesCode } from './itemStatus'
 import BuyLink from './BuyLink'
 import { Button } from '../ui/Button'
 import { Collapse } from '../ui/Collapse'
@@ -13,6 +13,7 @@ import { IconButton } from '../ui/IconButton'
 import { Skeleton } from '../ui/Skeleton'
 import { EXIT_DURATION_MS, prefersReducedMotion } from '../ui/motion'
 import PriceChart from './PriceChart'
+import PromoCodes from './PromoCodes'
 import ProductLink from './ProductLink'
 import TargetPriceEditor from './TargetPriceEditor'
 import './ItemDetails.css'
@@ -23,6 +24,7 @@ type Props = {
     item: WatchedItem
     onClose: () => void
     onUpdateTarget: (id: number, newTarget: number) => Promise<void>
+    onItemChange: (item: WatchedItem) => void
 }
 
 type PriceChange = {
@@ -52,7 +54,7 @@ function StatSkeleton() {
     )
 }
 
-function ItemDetails({ item, onClose, onUpdateTarget }: Props) {
+function ItemDetails({ item, onClose, onUpdateTarget, onItemChange }: Props) {
     const dialogRef = useRef<HTMLDialogElement>(null)
     const [points, setPoints] = useState<PricePoint[] | null>(null)
     const [failed, setFailed] = useState(false)
@@ -161,6 +163,11 @@ function ItemDetails({ item, onClose, onUpdateTarget }: Props) {
                         <span className={isAtTarget(item) ? 'details__value details__value--accent' : 'details__value'}>
                             {item.lastPrice === null ? '—' : money.format(item.lastPrice)}
                         </span>
+                        {usesCode(item) && (
+                            <span className="details__sub">
+                                {money.format(currentPrice(item) ?? 0)} with {item.bestCode}
+                            </span>
+                        )}
                     </Card>
                     <Card variant="inset" className="details__stat">
                         <span className="details__label">Target</span>
@@ -245,9 +252,11 @@ function ItemDetails({ item, onClose, onUpdateTarget }: Props) {
                     </section>
                 )}
 
+                <PromoCodes item={item} onItemChange={onItemChange} />
+
                 {isAtTarget(item) && (
                     <footer className="details__footer">
-                        <BuyLink url={item.productUrl} />
+                        <BuyLink url={item.productUrl} code={usesCode(item) ? item.bestCode : null} />
                     </footer>
                 )}
             </div>
