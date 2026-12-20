@@ -1,6 +1,7 @@
 package io.github.hillol.pricewatch.controller;
 
 import io.github.hillol.pricewatch.service.ItemNotFoundException;
+import io.github.hillol.pricewatch.service.PriceFetchException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -47,6 +48,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler(ItemNotFoundException.class)
   public ProblemDetail handleNotFound(ItemNotFoundException ex) {
     return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+  }
+
+  /** The store couldn't be reached or gave an answer we couldn't read, e.g. while checking a code. */
+  @ExceptionHandler(PriceFetchException.class)
+  public ProblemDetail handleStoreUnavailable(PriceFetchException ex) {
+    return ProblemDetail.forStatusAndDetail(
+        HttpStatus.BAD_GATEWAY, "Couldn't reach the store to check that. Try again in a minute.");
   }
 
   /**
