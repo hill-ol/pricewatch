@@ -24,10 +24,10 @@ A self-hosted price tracker for Shopify stores. Paste a product link, name your 
 
 | Layer    | Tech |
 |----------|------|
-| Backend  | Java 21, Spring Boot 4 (Web MVC, Data JPA, Validation, Mail, Scheduling, Actuator) |
+| Backend  | Java 21, Spring Boot 4 (Web MVC, Data JPA, Validation, Mail, Scheduling, Actuator), Spring Security with Google sign-in, Spring Session |
 | Database | PostgreSQL 17, schema managed by Flyway migrations |
 | Frontend | React 19, TypeScript, Vite, Phosphor Icons |
-| External | Shopify Storefront GraphQL API, Gmail (SMTP for alerts, IMAP for store emails) |
+| External | Shopify Storefront GraphQL API, Google sign-in (OpenID Connect), Gmail (SMTP for alerts, IMAP for store emails) |
 | Packaging | Docker: one image serves the API and the built frontend |
 | CI       | GitHub Actions: backend tests on a real Postgres (Testcontainers), frontend lint and build, Docker image build and health check |
 
@@ -66,7 +66,28 @@ The UI is built from a small in-app component library in [`frontend/src/ui`](fro
 
 **Prerequisites:** Java 21+, Node 20+, and Docker (Docker Desktop on Windows and macOS) running.
 
-### 1. Backend
+### 1. Google sign-in
+
+PriceWatch is invite-only, and everyone signs in with Google. You need a Google OAuth client once (about 5 minutes):
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project, e.g. "PriceWatch".
+2. Open **Google Auth Platform** and click **Get started**. Enter the app name and your email, choose **External**, and finish.
+3. Under **Audience**, click **Publish app**. PriceWatch only asks for your name, email and picture, so Google doesn't need to review it. (Left in *Testing*, only people you add as test users can sign in.)
+4. Under **Clients**, create a **Web application** client with these **Authorized redirect URIs**:
+   - `http://localhost:8080/login/oauth2/code/google`
+   - `http://localhost:5173/login/oauth2/code/google`
+5. Copy the client ID and client secret. The secret is only shown once.
+
+Then set, alongside the mail settings below:
+
+| Variable | What it is |
+|----------|------------|
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | The client from step 5 |
+| `PRICEWATCH_ADMIN_EMAIL` | Your Google account's email. The admin can always sign in, and invites everyone else |
+
+The first time you sign in as the admin, any items from before accounts become yours.
+
+### 2. Backend
 
 Set the email settings (optional: without them the app runs, and alerts just log a failure). For Gmail, `MAIL_PASSWORD` must be an [app password](https://support.google.com/accounts/answer/185833), not your normal password.
 
@@ -89,9 +110,9 @@ cd backend
 ./mvnw spring-boot:run
 ```
 
-This also starts Postgres from [`backend/compose.yaml`](backend/compose.yaml) in Docker and creates the tables on the first run. The API runs on `http://localhost:8080`. Data is kept in the `pricewatch_pricewatch-data` Docker volume, so it survives restarts.
+This also starts Postgres from [`backend/compose.yaml`](backend/compose.yaml) in Docker and creates the tables on the first run. Sign-ins are kept in Postgres too, so a restart doesn't sign anyone out. The API runs on `http://localhost:8080`. Data is kept in the `pricewatch_pricewatch-data` Docker volume, so it survives restarts.
 
-### 2. Frontend
+### 3. Frontend
 
 ```bash
 cd frontend
@@ -101,11 +122,11 @@ npm run dev
 
 Open `http://localhost:5173`. The Vite dev server proxies `/items` to the backend.
 
-### 3. Add an item
+### 4. Add an item
 
 On any Shopify store, open a product, select a size or option so the URL includes `?variant=...`, and paste that URL into the form.
 
-### 4. Store emails (optional)
+### 5. Store emails (optional)
 
 Store emails use the same Gmail login as alerts, so `MAIL_USERNAME` and `MAIL_PASSWORD` must be set. Without them, the item page says so and nothing is read.
 
@@ -118,7 +139,7 @@ To check it works, send the store's address an email containing `Use code <a rea
 
 **Running from IntelliJ:** use the *PricewatchApplication* run configuration, not Maven's `spring-boot:run` goal, and set two things under *Run → Edit Configurations*:
 
-- **Environment variables:** `MAIL_USERNAME`, `MAIL_PASSWORD` and `ALERT_EMAIL`. Variables set in a terminal don't reach a run configuration.
+- **Environment variables:** `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `PRICEWATCH_ADMIN_EMAIL`, `MAIL_USERNAME`, `MAIL_PASSWORD` and `ALERT_EMAIL`. Variables set in a terminal don't reach a run configuration.
 - **Working directory:** the `backend` folder (*Modify options → Working directory* if the field is hidden). Otherwise startup fails with `No Docker Compose file found`.
 
 ### Running with Docker
@@ -129,9 +150,9 @@ To run the same image a server would, with no Java or Node needed:
 docker compose -f backend/compose.yaml --profile app up --build
 ```
 
-Open `http://localhost:8080`: the UI and the API share one port. The mail settings are read from your shell, as in step 1. Stop the other backend first, since both use port 8080. It uses the same Postgres and data as the local setup.
+Open `http://localhost:8080`: the UI and the API share one port. The Google and mail settings are read from your shell, as in steps 1 and 2. Stop the other backend first, since both use port 8080. It uses the same Postgres and data as the local setup.
 
-To run the image anywhere else, build it with `docker build -t pricewatch .` and set `SPRING_DATASOURCE_URL` (`jdbc:postgresql://host:5432/db`), `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD`, plus the mail settings. `GET /actuator/health` reports whether the app and its database are up.
+To run the image anywhere else, build it with `docker build -t pricewatch .` and set `SPRING_DATASOURCE_URL` (`jdbc:postgresql://host:5432/db`), `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD`, plus the Google and mail settings. Add the server's own `https://<host>/login/oauth2/code/google` to the Google client's redirect URIs. `GET /actuator/health` reports whether the app and its database are up.
 
 ### Configuration
 
@@ -151,8 +172,14 @@ Set these in `backend/src/main/resources/application.properties`, or pass them a
 
 ## API
 
+Everything except `/actuator/health` and `/invite/{token}` needs a signed-in session; without one the answer is `401` with a problem body. Requests that change something also need the CSRF token: the backend sets an `XSRF-TOKEN` cookie, and the page sends it back in an `X-XSRF-TOKEN` header.
+
 | Method   | Path          | Description |
 |----------|---------------|-------------|
+| `GET`    | `/me`         | Who's signed in: `{ name, email, pictureUrl, admin }` |
+| `GET`    | `/oauth2/authorization/google` | Start Google sign-in (a page link, not an API call) |
+| `GET`    | `/invite/{token}` | Where invite links point: remembers the invite, then starts Google sign-in. A link that can't be used goes back to `/?signin=<reason>` |
+| `POST`   | `/logout`     | Sign out |
 | `GET`    | `/items`      | List watched items, oldest first |
 | `POST`   | `/items`      | Add an item: `{ name, productUrl, storeDomain, variantId, targetPrice }` |
 | `PATCH`  | `/items/{id}` | Change the target: `{ targetPrice }`. If the current price is now above it, the alert re-arms |
@@ -177,14 +204,14 @@ Errors use [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details, f
 
 ## Tests
 
-The backend has 99 tests, each at the level that fits what it checks:
+The backend has 130 tests, each at the level that fits what it checks:
 
 | Level | Covers |
 |-------|--------|
-| Unit tests | Alert rules (one email per drop, re-arming, retries), target changes, email content, code extraction, store addresses, reading emails |
+| Unit tests | Alert rules (one email per drop, re-arming, retries), target changes, email content, code extraction, store addresses, reading emails, invite links, turning a Google sign-in into a PriceWatch user |
 | HTTP client tests | Shopify responses and failures against a mock server, plus a real hanging server to prove the timeouts work |
 | MockMvc | Every endpoint's status codes, validation (including the security rules above) and error bodies |
-| Real database (Postgres 17 in Docker, via Testcontainers) | Service queries and delete cascades, that optimistic locking rejects a stale save, and that the whole app starts on the Flyway schema and its health check reports UP |
+| Real database (Postgres 17 in Docker, via Testcontainers) | Service queries and delete cascades, that optimistic locking rejects a stale save, who may sign in (admin, invites, refusals), and that the whole app starts on the Flyway schema, keeps sessions in Postgres, and lets in only signed-in requests with a CSRF token |
 
 Docker must be running, since the database tests start their own Postgres.
 
@@ -206,8 +233,9 @@ npm run build
 ```
 backend/src/main/java/io/github/hillol/pricewatch/
   controller/   REST endpoints and the problem-detail error handler
-  service/      business rules, scheduled price checks, Shopify client, alerts and store emails
-  model/        JPA entities (items, price checks, discount codes, store emails)
+  security/     Google sign-in, sessions and who can reach what
+  service/      business rules, scheduled price checks, Shopify client, alerts, store emails, accounts and invites
+  model/        JPA entities (items, price checks, discount codes, store emails, users, invites)
   repository/   Spring Data repositories
 backend/src/main/resources/db/migration/
                 Flyway SQL migrations (never edit one that has run; add the next version)
@@ -221,5 +249,5 @@ Dockerfile      builds the frontend and backend into one image
 
 ## Known limitations
 
-- **Single user:** there are no accounts; it's meant to be self-hosted for one person.
+- **Accounts are new:** signing in works, but everyone signed in still sees every item, and alerts all go to `ALERT_EMAIL`. Items and alerts per person come next.
 - **Store emails need Gmail:** addresses use Gmail's `+` addressing. Mail that lands in Spam isn't read, only To and Cc are matched, and codes shown only in an image can't be found.
