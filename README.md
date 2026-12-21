@@ -9,7 +9,7 @@ A self-hosted price tracker for Shopify stores. Paste a product link, name your 
 ## Features
 
 - **Track any Shopify product variant.** Paste a product URL (with `?variant=`) and PriceWatch reads the price from the store's public Storefront GraphQL API. No scraping and no API key.
-- **Scheduled checks with full history.** Every item is re-checked every 6 hours (configurable), and every result is kept as price history.
+- **Scheduled checks with full history.** A new item is checked as soon as it's added, then every 6 hours (configurable), and every result is kept as price history.
 - **One alert per price drop.** You get one email when an item reaches your target. If the price climbs back above it, the alert re-arms for the next drop; if an email fails, it's retried on the next run.
 - **Discount codes.** Add a code to an item and PriceWatch checks it against the store's cart right away. Alerts use the price with the best working code, codes are rechecked on every run, and the Purchase button applies the code for you.
 - **Codes from store emails.** Each store gets its own Gmail address (`you+pw-<store>@gmail.com`). Sign up for the store's emails with it, and PriceWatch reads what arrives, checks any codes it finds, and adds the ones that work.
@@ -24,16 +24,17 @@ A self-hosted price tracker for Shopify stores. Paste a product link, name your 
 
 | Layer    | Tech |
 |----------|------|
-| Backend  | Java 21, Spring Boot 4 (Web MVC, Data JPA, Validation, Mail, Scheduling) |
-| Database | H2 (file-based) |
+| Backend  | Java 21, Spring Boot 4 (Web MVC, Data JPA, Validation, Mail, Scheduling, Actuator) |
+| Database | PostgreSQL 17, schema managed by Flyway migrations |
 | Frontend | React 19, TypeScript, Vite, Phosphor Icons |
-| External | Shopify Storefront GraphQL API, SMTP (Gmail) |
-| CI       | GitHub Actions: backend tests, frontend lint and build |
+| External | Shopify Storefront GraphQL API, Gmail (SMTP for alerts, IMAP for store emails) |
+| Packaging | Docker: one image serves the API and the built frontend |
+| CI       | GitHub Actions: backend tests on a real Postgres (Testcontainers), frontend lint and build, Docker image build and health check |
 
 ## How it works
 
 ```
-React UI ──REST──▶ WatchedItemController ──▶ WatchedItemService ──▶ repositories (H2)
+React UI ──REST──▶ WatchedItemController ──▶ WatchedItemService ──▶ repositories ──▶ Postgres
                    (validation, errors        (business rules,          ▲
                     as RFC 9457 JSON)           transactions)           │
                                                                         │
@@ -47,6 +48,7 @@ React UI ──REST──▶ WatchedItemController ──▶ WatchedItemService 
 - **Layers.** The controller only translates HTTP; `WatchedItemService` owns the business rules and transactions; repositories own persistence.
 - **Pluggable sources and channels.** `PriceCheckService` depends only on the `PriceSource` and `Notifier` interfaces, so another store or notification channel (SMS, Slack) needs no change to the scheduling or alert logic.
 - **No lost edits.** A price check and a target change can touch the same item at once. The check fetches the price first and then reloads the item before saving, and JPA optimistic locking (`@Version`) rejects a stale save instead of silently overwriting a newer change. The API answers such a clash with `409 Conflict`.
+- **Schema as code.** Flyway applies versioned SQL migrations at startup, and Hibernate only checks that the entities match them, so the database never changes behind your back.
 - **Resilient fetching.** Shopify requests have connect and read timeouts, so one slow store can't stall every check, and one failing item never stops the rest.
 - **Safe input.** Requests are validated: the store must be a plain public hostname (blocking requests to `localhost`, IP addresses and the like) and product links must be `http(s)` (blocking `javascript:` links).
 - **Clear errors.** Every error is an RFC 9457 problem response; validation errors name each failing field, and the UI shows the message next to that field.
@@ -62,7 +64,7 @@ The UI is built from a small in-app component library in [`frontend/src/ui`](fro
 
 ## Running locally
 
-**Prerequisites:** Java 21+, Node 20+
+**Prerequisites:** Java 21+, Node 20+, and Docker (Docker Desktop on Windows and macOS) running.
 
 ### 1. Backend
 
@@ -74,12 +76,20 @@ export MAIL_PASSWORD=your-app-password
 export ALERT_EMAIL=where-alerts-go@example.com
 ```
 
+On Windows PowerShell:
+
+```powershell
+$env:MAIL_USERNAME = "you@gmail.com"
+$env:MAIL_PASSWORD = "your-app-password"
+$env:ALERT_EMAIL = "where-alerts-go@example.com"
+```
+
 ```bash
 cd backend
 ./mvnw spring-boot:run
 ```
 
-The API runs on `http://localhost:8080`. Data is stored in `~/pricewatch/`.
+This also starts Postgres from [`backend/compose.yaml`](backend/compose.yaml) in Docker and creates the tables on the first run. The API runs on `http://localhost:8080`. Data is kept in the `pricewatch_pricewatch-data` Docker volume, so it survives restarts.
 
 ### 2. Frontend
 
@@ -106,7 +116,22 @@ Store emails use the same Gmail login as alerts, so `MAIL_USERNAME` and `MAIL_PA
 
 To check it works, send the store's address an email containing `Use code <a real code>` from another account. Within 15 minutes the code should appear, and the backend log shows `Email "…" for <store>: 1 new code(s)`.
 
-**Running from IntelliJ:** environment variables set in a terminal don't reach a run configuration. Add `MAIL_USERNAME`, `MAIL_PASSWORD` and `ALERT_EMAIL` under *Run → Edit Configurations → PricewatchApplication → Environment variables*.
+**Running from IntelliJ:** use the *PricewatchApplication* run configuration, not Maven's `spring-boot:run` goal, and set two things under *Run → Edit Configurations*:
+
+- **Environment variables:** `MAIL_USERNAME`, `MAIL_PASSWORD` and `ALERT_EMAIL`. Variables set in a terminal don't reach a run configuration.
+- **Working directory:** the `backend` folder (*Modify options → Working directory* if the field is hidden). Otherwise startup fails with `No Docker Compose file found`.
+
+### Running with Docker
+
+To run the same image a server would, with no Java or Node needed:
+
+```bash
+docker compose -f backend/compose.yaml --profile app up --build
+```
+
+Open `http://localhost:8080`: the UI and the API share one port. The mail settings are read from your shell, as in step 1. Stop the other backend first, since both use port 8080. It uses the same Postgres and data as the local setup.
+
+To run the image anywhere else, build it with `docker build -t pricewatch .` and set `SPRING_DATASOURCE_URL` (`jdbc:postgresql://host:5432/db`), `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD`, plus the mail settings. `GET /actuator/health` reports whether the app and its database are up.
 
 ### Configuration
 
@@ -137,6 +162,7 @@ Set these in `backend/src/main/resources/application.properties`, or pass them a
 | `POST`   | `/items/{id}/codes` | Add a code and check it with the store: `{ code }`. Returns the code and the updated item |
 | `DELETE` | `/items/{id}/codes/{codeId}` | Remove a code. Returns the updated item |
 | `GET`    | `/items/{id}/store-email` | The store's sign-up address and its latest email |
+| `GET`    | `/actuator/health` | `{ "status": "UP" }` when the app and its database are up |
 
 Errors use [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details, for example:
 
@@ -151,21 +177,23 @@ Errors use [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details, f
 
 ## Tests
 
-The backend has 96 tests, each at the level that fits what it checks:
+The backend has 99 tests, each at the level that fits what it checks:
 
 | Level | Covers |
 |-------|--------|
 | Unit tests | Alert rules (one email per drop, re-arming, retries), target changes, email content, code extraction, store addresses, reading emails |
 | HTTP client tests | Shopify responses and failures against a mock server, plus a real hanging server to prove the timeouts work |
 | MockMvc | Every endpoint's status codes, validation (including the security rules above) and error bodies |
-| Real database (H2) | Service queries and delete cascades, and that optimistic locking rejects a stale save |
+| Real database (Postgres 17 in Docker, via Testcontainers) | Service queries and delete cascades, that optimistic locking rejects a stale save, and that the whole app starts on the Flyway schema and its health check reports UP |
+
+Docker must be running, since the database tests start their own Postgres.
 
 ```bash
 cd backend
 ./mvnw test
 ```
 
-CI also lints and builds the frontend on every push:
+On every push, CI also lints and builds the frontend, and builds the Docker image and checks that it starts healthy:
 
 ```bash
 cd frontend
@@ -178,14 +206,17 @@ npm run build
 ```
 backend/src/main/java/io/github/hillol/pricewatch/
   controller/   REST endpoints and the problem-detail error handler
-  service/      business rules, scheduled price checks, Shopify client, email
-  model/        JPA entities (watched items and price checks)
+  service/      business rules, scheduled price checks, Shopify client, alerts and store emails
+  model/        JPA entities (items, price checks, discount codes, store emails)
   repository/   Spring Data repositories
+backend/src/main/resources/db/migration/
+                Flyway SQL migrations (never edit one that has run; add the next version)
 frontend/src/
   ui/           design tokens and the component library
   items/        item card, details view, price chart, target editor
   components/   page header and the add-item form
   api.ts        every call to the backend, with typed errors
+Dockerfile      builds the frontend and backend into one image
 ```
 
 ## Known limitations

@@ -42,3 +42,23 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      # Builds the image and starts it with Postgres; --wait fails the job if the app never turns healthy.
+      - name: Build and start
+        run: docker compose -f backend/compose.yaml --profile app up --build --wait
+
+      - name: Check the page and the API
+        run: |
+          curl -fsS http://localhost:8080/ | grep -q '<div id="root">'
+          curl -fsS http://localhost:8080/items
+
+      - name: Show the app's log
+        if: failure()
+        run: docker compose -f backend/compose.yaml --profile app logs app
