@@ -1,4 +1,4 @@
-import type { Me, NewItem, PricePoint, PromoCode, StoreEmail, WatchedItem } from './types'
+import type { Invite, Me, NewItem, PricePoint, PromoCode, StoreEmail, WatchedItem } from './types'
 
 // Every call to the backend goes through here, on the same origin: in dev Vite proxies the API to
 // Spring Boot, and in the Docker image Spring Boot serves this app itself.
@@ -77,6 +77,19 @@ export async function getMe(): Promise<Me | null> {
 
 export function signOut(): Promise<void> {
     return request('/logout', { method: 'POST' })
+}
+
+export function getInvites(): Promise<Invite[]> {
+    return request('/invites')
+}
+
+/** A blank email makes a link anyone can use. */
+export function createInvite(email: string): Promise<{ invite: Invite; url: string }> {
+    return request('/invites', { method: 'POST', body: JSON.stringify({ email: email.trim() || null }) })
+}
+
+export function revokeInvite(id: number): Promise<void> {
+    return request(`/invites/${id}`, { method: 'DELETE' })
 }
 
 export function getItems(): Promise<WatchedItem[]> {

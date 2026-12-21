@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Me, NewItem, WatchedItem } from './types'
 import { ApiError, createItem, deleteItem, describeError, getItems, updateTargetPrice } from './api'
+import InvitePanel from './account/InvitePanel'
 import Header from './components/Header'
 import AddItemForm from './components/AddItemForm'
 import ItemCard from './items/ItemCard'
@@ -118,7 +119,10 @@ function App({ me, onSignOut }: Props) {
       <>
         <Header me={me} onSignOut={onSignOut} monitoredCount={items.length} triggeredCount={triggeredCount} loading={status === 'loading'} />
         <div className="layout">
-          <AddItemForm onAdd={handleAdd} />
+          <div className="layout__side">
+            <AddItemForm onAdd={handleAdd} />
+            {me.admin && <InvitePanel />}
+          </div>
           <section className="items" aria-busy={status === 'loading'}>
             {notice && (
                 <Notice tone="danger">{notice}</Notice>
@@ -130,6 +134,7 @@ function App({ me, onSignOut }: Props) {
             <ItemDetails
                 key={selectedItem.id}
                 item={selectedItem}
+                showStoreEmails={me.admin}
                 onClose={() => setSelectedId(null)}
                 onUpdateTarget={handleUpdateTarget}
                 onItemChange={handleItemChange}

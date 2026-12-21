@@ -23,6 +23,8 @@ const CHANGES_PREVIEW_COUNT = 5
 
 type Props = {
     item: WatchedItem
+    /** Store emails read the admin's Gmail, so only the admin has them. */
+    showStoreEmails: boolean
     onClose: () => void
     onUpdateTarget: (id: number, newTarget: number) => Promise<void>
     onItemChange: (item: WatchedItem) => void
@@ -55,7 +57,7 @@ function StatSkeleton() {
     )
 }
 
-function ItemDetails({ item, onClose, onUpdateTarget, onItemChange }: Props) {
+function ItemDetails({ item, showStoreEmails, onClose, onUpdateTarget, onItemChange }: Props) {
     const dialogRef = useRef<HTMLDialogElement>(null)
     const [points, setPoints] = useState<PricePoint[] | null>(null)
     const [failed, setFailed] = useState(false)
@@ -253,7 +255,7 @@ function ItemDetails({ item, onClose, onUpdateTarget, onItemChange }: Props) {
                     </section>
                 )}
 
-                <StoreEmails item={item} />
+                {showStoreEmails && <StoreEmails item={item} />}
 
                 <PromoCodes item={item} onItemChange={onItemChange} />
 

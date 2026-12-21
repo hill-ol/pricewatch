@@ -58,3 +58,16 @@ export type Me = {
     pictureUrl: string | null
     admin: boolean
 }
+
+export type InviteStatus = 'OPEN' | 'USED' | 'EXPIRED'
+
+export type Invite = {
+    id: number
+    /** Only this Google account can use the link; null means anyone with it. */
+    email: string | null
+    status: InviteStatus
+    createdAt: string
+    expiresAt: string
+    usedByEmail: string | null
+    usedAt: string | null
+}
