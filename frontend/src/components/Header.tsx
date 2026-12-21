@@ -1,8 +1,13 @@
-import { ArchiveIcon, BellRingingIcon, TrendDownIcon } from '@phosphor-icons/react'
+import { ArchiveIcon, TrendDownIcon } from '@phosphor-icons/react'
+import type { Me } from '../types'
+import UserMenu from '../account/UserMenu'
+import { LogoMark } from '../ui/LogoMark'
 import { Skeleton } from '../ui/Skeleton'
 import './Header.css'
 
 type Props = {
+    me: Me
+    onSignOut: () => Promise<void>
     monitoredCount: number
     triggeredCount: number
     /** While the list loads the counts aren't known yet, so show placeholders instead of "0". */
@@ -19,14 +24,13 @@ function Count({ value, singular, plural, loading }: { value: number; singular: 
     )
 }
 
-function Header({ monitoredCount, triggeredCount, loading = false }: Props) {
+function Header({ me, onSignOut, monitoredCount, triggeredCount, loading = false }: Props) {
     return (
         <header>
             <div className="topbar">
-        <span className="topbar__logo">
-          <BellRingingIcon size={18} weight="duotone" />
-        </span>
-                <span className="topbar__title">Pricewatch</span>
+                <LogoMark />
+                <span className="topbar__title">PriceWatch</span>
+                <UserMenu me={me} onSignOut={onSignOut} />
             </div>
 
             <div className="page-heading">

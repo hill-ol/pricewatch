@@ -1,6 +1,6 @@
-import type { NewItem, PricePoint, PromoCode, StoreEmail, WatchedItem } from './types'
+import type { Me, NewItem, PricePoint, PromoCode, StoreEmail, WatchedItem } from './types'
 
-// Every call to the backend goes through here, on the same origin: in dev Vite proxies /items to
+// Every call to the backend goes through here, on the same origin: in dev Vite proxies the API to
 // Spring Boot, and in the Docker image Spring Boot serves this app itself.
 
 // The backend's RFC 9457 error body (see ApiExceptionHandler). Validation errors add `errors`.
@@ -33,16 +33,50 @@ async function readProblem(res: Response): Promise<Problem> {
     }
 }
 
+let onUnauthorized: () => void = () => {}
+
+/** Called on any 401: the session has ended, so the app goes back to sign-in. */
+export function setUnauthorizedHandler(handler: () => void) {
+    onUnauthorized = handler
+}
+
+// Spring Security sets the CSRF token in this cookie and expects it back in a header on every change.
+function csrfHeader(method: string): Record<string, string> {
+    if (method === 'GET' || method === 'HEAD') return {}
+    const cookie = document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN='))
+    return cookie ? { 'X-XSRF-TOKEN': decodeURIComponent(cookie.slice('XSRF-TOKEN='.length)) } : {}
+}
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+    const method = init.method ?? 'GET'
     const res = await fetch(path, {
         ...init,
-        headers: init.body ? { 'Content-Type': 'application/json', ...init.headers } : init.headers,
+        headers: {
+            ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+            ...csrfHeader(method),
+            ...init.headers,
+        },
     })
     if (!res.ok) {
-        throw new ApiError(init.method ?? 'GET', path, res.status, await readProblem(res))
+        if (res.status === 401) onUnauthorized()
+        throw new ApiError(method, path, res.status, await readProblem(res))
     }
-    // 204 No Content (DELETE) has no body to parse.
-    return (res.status === 204 ? undefined : await res.json()) as T
+    // DELETE (204) and sign-out (200) send no body.
+    return (res.headers.get('Content-Type')?.includes('json') ? await res.json() : undefined) as T
+}
+
+/** Who is signed in, or null when no one is. */
+export async function getMe(): Promise<Me | null> {
+    try {
+        return await request<Me>('/me')
+    } catch (err) {
+        if (err instanceof ApiError && err.status === 401) return null
+        throw err
+    }
+}
+
+export function signOut(): Promise<void> {
+    return request('/logout', { method: 'POST' })
 }
 
 export function getItems(): Promise<WatchedItem[]> {

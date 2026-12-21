@@ -118,7 +118,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`. The Vite dev server proxies `/items` to the backend.
+Open `http://localhost:5173`. The Vite dev server proxies the API and Google sign-in to the backend, so sign in at `http://localhost:5173`.
 
 ### 4. Add an item
 

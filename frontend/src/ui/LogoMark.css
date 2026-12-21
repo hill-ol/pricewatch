@@ -1,0 +1,52 @@
+.logo-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-lg);
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+}
+
+.logo-mark--sm {
+    width: 36px;
+    height: 36px;
+}
+
+.logo-mark--lg {
+    width: 48px;
+    height: 48px;
+}
+
+/* The bell gives a little ring on hover. */
+.logo-mark:hover svg {
+    transform-origin: 50% 10%;
+    animation: bell-ring 0.8s ease-in-out;
+}
+
+@keyframes bell-ring {
+    0%,
+    100% {
+        transform: rotate(0deg);
+    }
+    15% {
+        transform: rotate(14deg);
+    }
+    30% {
+        transform: rotate(-12deg);
+    }
+    45% {
+        transform: rotate(8deg);
+    }
+    60% {
+        transform: rotate(-5deg);
+    }
+    75% {
+        transform: rotate(2deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .logo-mark:hover svg {
+        animation: none;
+    }
+}

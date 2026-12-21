@@ -50,3 +50,11 @@ export type NewItem = {
     variantId: string
     targetPrice: number
 }
+
+/** GET /me */
+export type Me = {
+    name: string | null
+    email: string
+    pictureUrl: string | null
+    admin: boolean
+}

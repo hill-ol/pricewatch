@@ -1,0 +1,29 @@
+.user-menu {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.user-menu__avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-pill);
+    object-fit: cover;
+    background: var(--color-accent-soft);
+    color: var(--color-accent-text);
+    font-weight: var(--font-weight-heading);
+}
+
+.user-menu__name {
+    color: var(--color-text-muted);
+}
+
+@media (max-width: 600px) {
+    .user-menu__name {
+        display: none;
+    }
+}

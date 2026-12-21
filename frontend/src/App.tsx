@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { NewItem, WatchedItem } from './types'
+import type { Me, NewItem, WatchedItem } from './types'
 import { ApiError, createItem, deleteItem, describeError, getItems, updateTargetPrice } from './api'
 import Header from './components/Header'
 import AddItemForm from './components/AddItemForm'
@@ -15,7 +15,12 @@ import { PackageIcon, WarningCircleIcon } from '@phosphor-icons/react'
 
 type LoadStatus = 'loading' | 'error' | 'ready'
 
-function App() {
+type Props = {
+  me: Me
+  onSignOut: () => Promise<void>
+}
+
+function App({ me, onSignOut }: Props) {
   const [items, setItems] = useState<WatchedItem[]>([])
   const [status, setStatus] = useState<LoadStatus>('loading')
   const [notice, setNotice] = useState<string | null>(null)
@@ -111,7 +116,7 @@ function App() {
 
   return (
       <>
-        <Header monitoredCount={items.length} triggeredCount={triggeredCount} loading={status === 'loading'} />
+        <Header me={me} onSignOut={onSignOut} monitoredCount={items.length} triggeredCount={triggeredCount} loading={status === 'loading'} />
         <div className="layout">
           <AddItemForm onAdd={handleAdd} />
           <section className="items" aria-busy={status === 'loading'}>
