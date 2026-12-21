@@ -17,6 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import io.github.hillol.pricewatch.model.PriceCheck;
 import io.github.hillol.pricewatch.model.WatchedItem;
 import io.github.hillol.pricewatch.service.ItemNotFoundException;
+import io.github.hillol.pricewatch.service.PriceCheckService;
 import io.github.hillol.pricewatch.service.WatchedItemService;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -42,6 +43,7 @@ class WatchedItemControllerTest {
   @Autowired private MockMvc mockMvc;
 
   @MockitoBean private WatchedItemService service;
+  @MockitoBean private PriceCheckService priceChecks;
 
   private static final String VALID_ITEM = """
       {
@@ -65,6 +67,7 @@ class WatchedItemControllerTest {
         .thenAnswer(inv -> new WatchedItem(
             inv.getArgument(0), inv.getArgument(1), inv.getArgument(2),
             inv.getArgument(3), inv.getArgument(4)));
+    when(priceChecks.checkNew(any())).thenAnswer(inv -> inv.getArgument(0));
   }
 
   private ResultActions postItem(String storeDomain, String variantId, String productUrl) throws Exception {
@@ -106,6 +109,20 @@ class WatchedItemControllerTest {
         "Blanket",
         new BigDecimal("100.00"),
         "https://example.com/products/blanket?variant=123");
+  }
+
+  @Test
+  void createReturnsTheItemAfterItsFirstCheck() throws Exception {
+    givenCreateEchoesInput();
+    when(priceChecks.checkNew(any())).thenAnswer(inv -> {
+      WatchedItem checked = inv.getArgument(0);
+      checked.setLastPrice(new BigDecimal("90.00"));
+      return checked;
+    });
+
+    postJson(VALID_ITEM)
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.lastPrice").value(90.00));
   }
 
   @ParameterizedTest

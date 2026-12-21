@@ -1,6 +1,7 @@
 package io.github.hillol.pricewatch.controller;
 
 import io.github.hillol.pricewatch.model.WatchedItem;
+import io.github.hillol.pricewatch.service.PriceCheckService;
 import io.github.hillol.pricewatch.service.WatchedItemService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -28,9 +29,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class WatchedItemController {
 
   private final WatchedItemService service;
+  private final PriceCheckService priceChecks;
 
-  public WatchedItemController(WatchedItemService service) {
+  public WatchedItemController(WatchedItemService service, PriceCheckService priceChecks) {
     this.service = service;
+    this.priceChecks = priceChecks;
   }
 
   @GetMapping
@@ -41,12 +44,13 @@ public class WatchedItemController {
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
   public WatchedItem create(@Valid @RequestBody CreateItemRequest request) {
-    return service.create(
+    WatchedItem item = service.create(
         request.storeDomain(),
         request.variantId(),
         request.name(),
         request.targetPrice(),
         request.productUrl());
+    return priceChecks.checkNew(item);
   }
 
   @GetMapping("/{id}/history")

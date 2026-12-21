@@ -56,6 +56,19 @@ public class PriceCheckService {
     watchedItemRepository.findById(itemId).ifPresent(this::checkOne);
   }
 
+  /**
+   * Checks a just-added item, so it shows a price (and alerts) without waiting for the next run.
+   * Returns the item as saved; if the store can't be reached, returns it unchecked.
+   */
+  public WatchedItem checkNew(WatchedItem item) {
+    try {
+      checkOne(item);
+    } catch (RuntimeException e) {
+      log.warn("First price check failed for {}, the next run will retry: {}", item.getName(), e.getMessage());
+    }
+    return watchedItemRepository.findById(item.getId()).orElse(item);
+  }
+
   private void checkOne(WatchedItem snapshot) {
     // The fetch is the slow part, so do it before reloading the item. Applying the result to
     // a fresh copy keeps any target change made in the meantime instead of overwriting it.

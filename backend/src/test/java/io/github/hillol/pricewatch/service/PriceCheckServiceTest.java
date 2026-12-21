@@ -65,6 +65,31 @@ class PriceCheckServiceTest {
   }
 
   @Test
+  void checksANewItemRightAway() {
+    WatchedItem item = item("blanket", "100.00");
+    when(watchedItemRepository.findById(item.getId())).thenReturn(Optional.of(item));
+    givenCurrentPrice(item, "90.00");
+
+    WatchedItem checked = service.checkNew(item);
+
+    assertThat(checked.getLastPrice()).isEqualByComparingTo("90.00");
+    verify(notifier).sendPriceDrop(item, new BigDecimal("90.00"));
+  }
+
+  @Test
+  void newItemStaysUncheckedWhenTheStoreFails() {
+    WatchedItem item = item("blanket", "100.00");
+    when(watchedItemRepository.findById(item.getId())).thenReturn(Optional.of(item));
+    when(priceSource.fetchPrice(item.getStoreDomain(), item.getVariantId()))
+        .thenThrow(new PriceFetchException("store down"));
+
+    WatchedItem checked = service.checkNew(item);
+
+    assertThat(checked.getLastPrice()).isNull();
+    verifyNoInteractions(notifier);
+  }
+
+  @Test
   void checksOneItemOnRequest() {
     WatchedItem item = item("blanket", "100.00");
     when(watchedItemRepository.findById(item.getId())).thenReturn(Optional.of(item));
