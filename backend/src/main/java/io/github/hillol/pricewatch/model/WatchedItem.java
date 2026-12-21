@@ -1,9 +1,13 @@
 package io.github.hillol.pricewatch.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Version;
 import java.math.BigDecimal;
 import org.hibernate.annotations.ColumnDefault;
@@ -14,6 +18,12 @@ public class WatchedItem {
   @Id
   @GeneratedValue
   private Long id;
+
+  /** Who added it. Null only for items from before accounts, until the admin claims them. */
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "owner_id")
+  @JsonIgnore
+  private AppUser owner;
 
   private String storeDomain;
 
@@ -58,6 +68,14 @@ public class WatchedItem {
 
   public Long getId() {
     return id;
+  }
+
+  public AppUser getOwner() {
+    return owner;
+  }
+
+  public void setOwner(AppUser owner) {
+    this.owner = owner;
   }
 
   public String getStoreDomain() {

@@ -4,8 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.hillol.pricewatch.TestcontainersConfiguration;
+import io.github.hillol.pricewatch.model.AppUser;
 import io.github.hillol.pricewatch.model.WatchedItem;
 import java.math.BigDecimal;
+import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -20,11 +22,15 @@ class WatchedItemRepositoryTest {
   @Autowired private WatchedItemRepository repository;
   @Autowired private TestEntityManager entityManager;
 
+  private static WatchedItem blanket() {
+    return new WatchedItem(
+        "example.myshopify.com", "gid://shopify/ProductVariant/1", "Blanket",
+        new BigDecimal("100.00"), "https://example.com/p");
+  }
+
   @Test
   void staleCopyCannotOverwriteANewerSave() {
-    Long id = entityManager.persistAndGetId(new WatchedItem(
-        "example.myshopify.com", "gid://shopify/ProductVariant/1", "Blanket",
-        new BigDecimal("100.00"), "https://example.com/p"), Long.class);
+    Long id = entityManager.persistAndGetId(blanket(), Long.class);
     entityManager.flush();
     entityManager.clear();
 
@@ -45,5 +51,26 @@ class WatchedItemRepositoryTest {
 
     entityManager.clear();
     assertThat(repository.findById(id).orElseThrow().getTargetPrice()).isEqualByComparingTo("80.00");
+  }
+
+  @Test
+  void claimGivesOnlyUnownedItemsToTheUser() {
+    Instant now = Instant.parse("2026-12-20T12:00:00Z");
+    AppUser admin = entityManager.persist(new AppUser("google", "1", "admin@example.com", "Admin", null, now));
+    AppUser friend = entityManager.persist(new AppUser("google", "2", "friend@example.com", "Friend", null, now));
+    WatchedItem friends = blanket();
+    friends.setOwner(friend);
+    Long friendsId = entityManager.persistAndGetId(friends, Long.class);
+    Long oldId = entityManager.persistAndGetId(blanket(), Long.class);
+    entityManager.flush();
+    entityManager.clear();
+
+    assertThat(repository.claimUnowned(admin)).isEqualTo(1);
+
+    WatchedItem old = repository.findById(oldId).orElseThrow();
+    assertThat(old.getOwner().getId()).isEqualTo(admin.getId());
+    assertThat(repository.findById(friendsId).orElseThrow().getOwner().getId()).isEqualTo(friend.getId());
+    // The claim counts as a change, so a copy loaded before it can't overwrite it.
+    assertThat(old).extracting("version").isEqualTo(1L);
   }
 }
