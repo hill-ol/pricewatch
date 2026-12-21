@@ -3,6 +3,7 @@ package io.github.hillol.pricewatch.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.hillol.pricewatch.TestcontainersConfiguration;
 import io.github.hillol.pricewatch.model.PriceCheck;
 import io.github.hillol.pricewatch.model.WatchedItem;
 import io.github.hillol.pricewatch.repository.PriceCheckRepository;
@@ -14,9 +15,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 
-/** Runs the service against a real in-memory database, so queries and cascades are exercised. */
+/** Runs the service against a real Postgres, so queries and cascades are exercised. */
 @DataJpaTest
-@Import(WatchedItemService.class)
+@Import({WatchedItemService.class, TestcontainersConfiguration.class})
 class WatchedItemServiceTest {
 
   @Autowired private WatchedItemService service;

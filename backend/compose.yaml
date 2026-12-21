@@ -1,0 +1,18 @@
+# Postgres for local development. Spring Boot starts it with the app and stops it after.
+name: pricewatch
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: pricewatch
+      POSTGRES_USER: pricewatch
+      POSTGRES_PASSWORD: pricewatch
+    # Only this computer can connect; Docker picks a free port and Spring Boot finds it.
+    ports:
+      - "127.0.0.1::5432"
+    volumes:
+      - pricewatch-data:/var/lib/postgresql/data
+
+volumes:
+  pricewatch-data:
