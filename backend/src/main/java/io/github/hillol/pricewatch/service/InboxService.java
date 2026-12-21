@@ -124,10 +124,10 @@ public class InboxService {
     return saved;
   }
 
-  public StoreEmail storeEmail(long itemId) {
-    WatchedItem item = items.findById(itemId).orElseThrow(() -> new ItemNotFoundException(itemId));
+  public StoreEmail storeEmail(long userId, long itemId) {
+    WatchedItem item = items.findByIdAndOwnerId(itemId, userId).orElseThrow(() -> new ItemNotFoundException(itemId));
     if (!enabled) {
-      return new StoreEmail(false, null, null, null, null);
+      return StoreEmail.off();
     }
     Optional<InboxMessage> latest = messages.findFirstByStoreDomainOrderByReceivedAtDesc(item.getStoreDomain());
     return new StoreEmail(

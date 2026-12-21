@@ -63,7 +63,7 @@ class AccountServiceTest {
   @Test
   void theAdminGetsInWithoutAnInviteWhateverTheEmailsCase() {
     assertThat(accounts.isAdmin(admin)).isTrue();
-    assertThat(users.count()).isEqualTo(1);
+    assertThat(users.findByProviderAndSubject("google", "admin-id")).isPresent();
   }
 
   @Test
@@ -93,7 +93,7 @@ class AccountServiceTest {
   void someoneWithoutAnInviteIsRefused() {
     assertRefused(google("stranger-id", "stranger@example.com"), null, Reason.NOT_INVITED);
     assertRefused(google("stranger-id", "stranger@example.com"), "made-up-token", Reason.NOT_INVITED);
-    assertThat(users.count()).isEqualTo(1);
+    assertThat(users.findByProviderAndSubject("google", "stranger-id")).isEmpty();
   }
 
   @Test

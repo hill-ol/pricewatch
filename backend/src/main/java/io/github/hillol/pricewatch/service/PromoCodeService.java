@@ -35,14 +35,14 @@ public class PromoCodeService {
 
   public record Change(PromoCode code, WatchedItem item) {}
 
-  public List<PromoCode> list(long itemId) {
-    return codes.findByWatchedItemOrderByAddedAtAsc(find(itemId));
+  public List<PromoCode> list(long userId, long itemId) {
+    return codes.findByWatchedItemOrderByAddedAtAsc(findOwned(userId, itemId));
   }
 
   /** Checks the code with the store right away. Adding a code that's already there checks it again. */
-  public Change add(long itemId, String rawCode) {
+  public Change add(long userId, long itemId, String rawCode) {
     String code = normalize(rawCode);
-    WatchedItem item = find(itemId);
+    WatchedItem item = findOwned(userId, itemId);
     CodeCheck check = check(item, code);
 
     PromoCode promo = codes.findByWatchedItemAndCode(item, code)
@@ -52,7 +52,10 @@ public class PromoCodeService {
     return new Change(promo, refreshBestCode(itemId));
   }
 
-  /** Saves a code from outside the item page only if it discounts the item. Returns true if saved. */
+  /**
+   * Saves a code from outside the item page only if it discounts the item. Returns true if saved.
+   * Not tied to a user: a store email's code goes to everyone watching that store.
+   */
   public boolean offer(long itemId, String rawCode, PromoCodeSource source) {
     String code = normalize(rawCode);
     WatchedItem item = find(itemId);
@@ -71,8 +74,8 @@ public class PromoCodeService {
   }
 
   /** Returns the item with its best code updated. */
-  public WatchedItem remove(long itemId, long codeId) {
-    WatchedItem item = find(itemId);
+  public WatchedItem remove(long userId, long itemId, long codeId) {
+    WatchedItem item = findOwned(userId, itemId);
     PromoCode promo = codes.findByIdAndWatchedItem(codeId, item)
         .orElseThrow(() -> new ItemNotFoundException("No code " + codeId + " on item " + itemId));
     codes.delete(promo);
@@ -124,5 +127,9 @@ public class PromoCodeService {
 
   private WatchedItem find(long id) {
     return items.findById(id).orElseThrow(() -> new ItemNotFoundException(id));
+  }
+
+  private WatchedItem findOwned(long userId, long id) {
+    return items.findByIdAndOwnerId(id, userId).orElseThrow(() -> new ItemNotFoundException(id));
   }
 }

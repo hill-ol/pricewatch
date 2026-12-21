@@ -2,7 +2,6 @@ package io.github.hillol.pricewatch.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -144,11 +143,11 @@ class InboxServiceTest {
   @Test
   void staysOffWithoutPassword() {
     InboxService off = new InboxService(mailbox, addresses, items, messages, promoCodes, priceChecks, "");
-    when(items.findById(anyLong())).thenReturn(Optional.of(item(1, LOLA)));
+    when(items.findByIdAndOwnerId(1L, 7L)).thenReturn(Optional.of(item(1, LOLA)));
 
     off.poll();
 
     verifyNoInteractions(mailbox);
-    assertThat(off.storeEmail(1).enabled()).isFalse();
+    assertThat(off.storeEmail(7, 1).enabled()).isFalse();
   }
 }

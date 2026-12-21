@@ -4,6 +4,7 @@ import io.github.hillol.pricewatch.model.PromoCode;
 import io.github.hillol.pricewatch.model.PromoCodeSource;
 import io.github.hillol.pricewatch.model.PromoCodeStatus;
 import io.github.hillol.pricewatch.model.WatchedItem;
+import io.github.hillol.pricewatch.security.SignedInUser;
 import io.github.hillol.pricewatch.service.PromoCodeService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -11,6 +12,7 @@ import jakarta.validation.constraints.Pattern;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,19 +33,22 @@ public class PromoCodeController {
   }
 
   @GetMapping
-  public List<CodeView> list(@PathVariable long itemId) {
-    return service.list(itemId).stream().map(CodeView::of).toList();
+  public List<CodeView> list(@AuthenticationPrincipal SignedInUser user, @PathVariable long itemId) {
+    return service.list(user.getUserId(), itemId).stream().map(CodeView::of).toList();
   }
 
   @PostMapping
-  public CodeChange add(@PathVariable long itemId, @Valid @RequestBody AddCodeRequest request) {
-    PromoCodeService.Change change = service.add(itemId, request.code());
+  public CodeChange add(
+      @AuthenticationPrincipal SignedInUser user, @PathVariable long itemId,
+      @Valid @RequestBody AddCodeRequest request) {
+    PromoCodeService.Change change = service.add(user.getUserId(), itemId, request.code());
     return new CodeChange(CodeView.of(change.code()), change.item());
   }
 
   @DeleteMapping("/{codeId}")
-  public WatchedItem remove(@PathVariable long itemId, @PathVariable long codeId) {
-    return service.remove(itemId, codeId);
+  public WatchedItem remove(
+      @AuthenticationPrincipal SignedInUser user, @PathVariable long itemId, @PathVariable long codeId) {
+    return service.remove(user.getUserId(), itemId, codeId);
   }
 
   /** The code ends up in a link (/discount/CODE), so only letters, digits, "-" and "_" are allowed. */

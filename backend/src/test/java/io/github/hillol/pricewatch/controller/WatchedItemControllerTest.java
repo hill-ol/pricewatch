@@ -1,6 +1,7 @@
 package io.github.hillol.pricewatch.controller;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
@@ -15,8 +16,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.github.hillol.pricewatch.WithSignedInUser;
 import io.github.hillol.pricewatch.model.PriceCheck;
 import io.github.hillol.pricewatch.model.WatchedItem;
+import io.github.hillol.pricewatch.service.ItemLimitException;
 import io.github.hillol.pricewatch.service.ItemNotFoundException;
 import io.github.hillol.pricewatch.service.PriceCheckService;
 import io.github.hillol.pricewatch.service.WatchedItemService;
@@ -30,7 +33,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -38,11 +40,13 @@ import org.springframework.test.web.servlet.ResultActions;
 /**
  * Covers the HTTP layer only: request validation, status codes and JSON shape. What the
  * operations actually do to the database is covered by WatchedItemServiceTest. Every request is
- * signed in; who may call what is covered by PricewatchApplicationTests.
+ * signed in as user 7; who may call what is covered by PricewatchApplicationTests.
  */
 @WebMvcTest(WatchedItemController.class)
-@WithMockUser
+@WithSignedInUser(id = WatchedItemControllerTest.USER_ID)
 class WatchedItemControllerTest {
+
+  static final long USER_ID = 7;
 
   @Autowired private MockMvc mockMvc;
 
@@ -67,10 +71,10 @@ class WatchedItemControllerTest {
 
   /** Makes service.create return an item built from whatever the controller passed in. */
   private void givenCreateEchoesInput() {
-    when(service.create(anyString(), anyString(), anyString(), any(), anyString()))
+    when(service.create(anyLong(), anyString(), anyString(), anyString(), any(), anyString()))
         .thenAnswer(inv -> new WatchedItem(
-            inv.getArgument(0), inv.getArgument(1), inv.getArgument(2),
-            inv.getArgument(3), inv.getArgument(4)));
+            inv.getArgument(1), inv.getArgument(2), inv.getArgument(3),
+            inv.getArgument(4), inv.getArgument(5)));
     when(priceChecks.checkNew(any())).thenAnswer(inv -> inv.getArgument(0));
   }
 
@@ -108,11 +112,22 @@ class WatchedItemControllerTest {
         .andExpect(jsonPath("$.targetPrice").value(100.00));
 
     verify(service).create(
+        USER_ID,
         "example.myshopify.com",
         "gid://shopify/ProductVariant/123",
         "Blanket",
         new BigDecimal("100.00"),
         "https://example.com/products/blanket?variant=123");
+  }
+
+  @Test
+  void createPastTheLimitIs409() throws Exception {
+    when(service.create(anyLong(), anyString(), anyString(), anyString(), any(), anyString()))
+        .thenThrow(new ItemLimitException(25));
+
+    postJson(VALID_ITEM)
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.detail").value("You can watch up to 25 items. Remove one to add another."));
   }
 
   @Test
@@ -232,7 +247,7 @@ class WatchedItemControllerTest {
   @Test
   void returnsPriceHistoryAsPricePoints() throws Exception {
     WatchedItem item = blanket("100.00");
-    when(service.history(1L)).thenReturn(List.of(
+    when(service.history(USER_ID, 1L)).thenReturn(List.of(
         new PriceCheck(item, new BigDecimal("120.00"), Instant.parse("2026-11-01T00:00:00Z")),
         new PriceCheck(item, new BigDecimal("95.00"), Instant.parse("2026-11-02T00:00:00Z"))));
 
@@ -246,7 +261,7 @@ class WatchedItemControllerTest {
 
   @Test
   void historyReturns404ForUnknownItem() throws Exception {
-    when(service.history(99L)).thenThrow(new ItemNotFoundException(99L));
+    when(service.history(USER_ID, 99L)).thenThrow(new ItemNotFoundException(99L));
 
     mockMvc.perform(get("/items/99/history"))
         .andExpect(status().isNotFound())
@@ -258,7 +273,7 @@ class WatchedItemControllerTest {
 
   @Test
   void updatesTargetPrice() throws Exception {
-    when(service.updateTargetPrice(1L, new BigDecimal("80.00"))).thenReturn(blanket("80.00"));
+    when(service.updateTargetPrice(USER_ID, 1L, new BigDecimal("80.00"))).thenReturn(blanket("80.00"));
 
     patchTarget(1L, "80.00")
         .andExpect(status().isOk())
@@ -276,7 +291,7 @@ class WatchedItemControllerTest {
 
   @Test
   void updateReturns409WhenAPriceCheckSavedTheItemFirst() throws Exception {
-    when(service.updateTargetPrice(1L, new BigDecimal("80.00")))
+    when(service.updateTargetPrice(USER_ID, 1L, new BigDecimal("80.00")))
         .thenThrow(new ObjectOptimisticLockingFailureException(WatchedItem.class, 1L));
 
     patchTarget(1L, "80.00")
@@ -287,7 +302,7 @@ class WatchedItemControllerTest {
 
   @Test
   void updateReturns404ForUnknownItem() throws Exception {
-    when(service.updateTargetPrice(99L, new BigDecimal("80.00"))).thenThrow(new ItemNotFoundException(99L));
+    when(service.updateTargetPrice(USER_ID, 99L, new BigDecimal("80.00"))).thenThrow(new ItemNotFoundException(99L));
 
     patchTarget(99L, "80.00")
         .andExpect(status().isNotFound());
@@ -300,12 +315,12 @@ class WatchedItemControllerTest {
     mockMvc.perform(delete("/items/1").with(csrf()))
         .andExpect(status().isNoContent());
 
-    verify(service).delete(1L);
+    verify(service).delete(USER_ID, 1L);
   }
 
   @Test
   void deleteReturns404ForUnknownItem() throws Exception {
-    doThrow(new ItemNotFoundException(99L)).when(service).delete(99L);
+    doThrow(new ItemNotFoundException(99L)).when(service).delete(USER_ID, 99L);
 
     mockMvc.perform(delete("/items/99").with(csrf()))
         .andExpect(status().isNotFound());

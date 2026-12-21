@@ -1,10 +1,12 @@
 package io.github.hillol.pricewatch.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import io.github.hillol.pricewatch.model.PromoCode;
@@ -55,5 +57,13 @@ class PromoCodeServiceTest {
 
     assertThat(service.offer(1L, "FREESHIP", PromoCodeSource.EMAIL)).isFalse();
     verify(codes, never()).save(any());
+  }
+
+  @Test
+  void codesOnSomeoneElsesItemLookLikeTheItemDoesNotExist() {
+    assertThatThrownBy(() -> service.list(8, 1)).isInstanceOf(ItemNotFoundException.class);
+    assertThatThrownBy(() -> service.add(8, 1, "HOLIDAY35")).isInstanceOf(ItemNotFoundException.class);
+    assertThatThrownBy(() -> service.remove(8, 1, 5)).isInstanceOf(ItemNotFoundException.class);
+    verifyNoInteractions(verifier);
   }
 }

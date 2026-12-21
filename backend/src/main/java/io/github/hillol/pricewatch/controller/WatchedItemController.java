@@ -1,6 +1,7 @@
 package io.github.hillol.pricewatch.controller;
 
 import io.github.hillol.pricewatch.model.WatchedItem;
+import io.github.hillol.pricewatch.security.SignedInUser;
 import io.github.hillol.pricewatch.service.PriceCheckService;
 import io.github.hillol.pricewatch.service.WatchedItemService;
 import jakarta.validation.Valid;
@@ -13,6 +14,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -37,14 +39,15 @@ public class WatchedItemController {
   }
 
   @GetMapping
-  public List<WatchedItem> list() {
-    return service.findAll();
+  public List<WatchedItem> list(@AuthenticationPrincipal SignedInUser user) {
+    return service.findAll(user.getUserId());
   }
 
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
-  public WatchedItem create(@Valid @RequestBody CreateItemRequest request) {
+  public WatchedItem create(@AuthenticationPrincipal SignedInUser user, @Valid @RequestBody CreateItemRequest request) {
     WatchedItem item = service.create(
+        user.getUserId(),
         request.storeDomain(),
         request.variantId(),
         request.name(),
@@ -54,21 +57,23 @@ public class WatchedItemController {
   }
 
   @GetMapping("/{id}/history")
-  public List<PricePoint> history(@PathVariable long id) {
-    return service.history(id).stream()
+  public List<PricePoint> history(@AuthenticationPrincipal SignedInUser user, @PathVariable long id) {
+    return service.history(user.getUserId(), id).stream()
         .map(check -> new PricePoint(check.getPrice(), check.getCheckedAt()))
         .toList();
   }
 
   @PatchMapping("/{id}")
-  public WatchedItem updateTarget(@PathVariable long id, @Valid @RequestBody UpdateTargetRequest request) {
-    return service.updateTargetPrice(id, request.targetPrice());
+  public WatchedItem updateTarget(
+      @AuthenticationPrincipal SignedInUser user, @PathVariable long id,
+      @Valid @RequestBody UpdateTargetRequest request) {
+    return service.updateTargetPrice(user.getUserId(), id, request.targetPrice());
   }
 
   @DeleteMapping("/{id}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void delete(@PathVariable long id) {
-    service.delete(id);
+  public void delete(@AuthenticationPrincipal SignedInUser user, @PathVariable long id) {
+    service.delete(user.getUserId(), id);
   }
 
   /**

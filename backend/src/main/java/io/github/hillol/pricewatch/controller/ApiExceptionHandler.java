@@ -1,5 +1,6 @@
 package io.github.hillol.pricewatch.controller;
 
+import io.github.hillol.pricewatch.service.ItemLimitException;
 import io.github.hillol.pricewatch.service.ItemNotFoundException;
 import io.github.hillol.pricewatch.service.PriceFetchException;
 import java.util.LinkedHashMap;
@@ -48,6 +49,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler(ItemNotFoundException.class)
   public ProblemDetail handleNotFound(ItemNotFoundException ex) {
     return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+  }
+
+  @ExceptionHandler(ItemLimitException.class)
+  public ProblemDetail handleItemLimit(ItemLimitException ex) {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
   }
 
   /** The store couldn't be reached or gave an answer we couldn't read, e.g. while checking a code. */

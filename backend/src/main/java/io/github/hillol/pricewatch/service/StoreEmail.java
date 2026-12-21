@@ -13,4 +13,9 @@ public record StoreEmail(
     String address,
     Instant lastEmailAt,
     String lastSubject,
-    String confirmLink) {}
+    String confirmLink) {
+
+  public static StoreEmail off() {
+    return new StoreEmail(false, null, null, null, null);
+  }
+}
