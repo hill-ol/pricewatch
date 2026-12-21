@@ -54,10 +54,10 @@ jobs:
       - name: Build and start
         run: docker compose -f backend/compose.yaml --profile app up --build --wait
 
-      - name: Check the page and the API
+      - name: Check the page loads and the API needs sign-in
         run: |
           curl -fsS http://localhost:8080/ | grep -q '<div id="root">'
-          curl -fsS http://localhost:8080/items
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/items)" = 401
 
       - name: Show the app's log
         if: failure()
