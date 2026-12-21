@@ -79,6 +79,21 @@ export function signOut(): Promise<void> {
     return request('/logout', { method: 'POST' })
 }
 
+/** False when the backend has the demo turned off (or can't be reached). */
+export async function isDemoOn(): Promise<boolean> {
+    try {
+        await request('/demo')
+        return true
+    } catch {
+        return false
+    }
+}
+
+/** Signs this browser in to a new demo account. */
+export function startDemo(): Promise<void> {
+    return request('/demo', { method: 'POST' })
+}
+
 export function getInvites(): Promise<Invite[]> {
     return request('/invites')
 }

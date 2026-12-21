@@ -5,7 +5,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -28,7 +27,7 @@ public class SecurityConfig {
         .authorizeHttpRequests(requests -> requests
             .requestMatchers("/", "/index.html", "/assets/**", "/favicon.svg", "/invite/*", "/error", "/actuator/health")
             .permitAll()
-            .requestMatchers(HttpMethod.POST, "/demo").permitAll()
+            .requestMatchers("/demo").permitAll()
             .requestMatchers("/invites/**").hasRole("ADMIN")
             .anyRequest().authenticated())
         .oauth2Login(login -> login

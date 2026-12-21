@@ -233,6 +233,11 @@ class PricewatchApplicationTests {
   }
 
   @Test
+  void theSignInPageCanSeeTheDemoIsOn() throws Exception {
+    mvc.perform(get("/demo")).andExpect(status().isNoContent());
+  }
+
+  @Test
   void startingADemoNeedsTheCsrfToken() throws Exception {
     mvc.perform(post("/demo")).andExpect(status().isForbidden());
   }

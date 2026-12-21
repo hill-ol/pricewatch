@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.time.Instant;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -23,6 +24,11 @@ public class DemoController {
     this.demos = demos;
     this.signIn = signIn;
   }
+
+  /** Lets the sign-in page ask whether the demo is on: 204 here, 404 when this controller is off. */
+  @GetMapping("/demo")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void isOn() {}
 
   @PostMapping("/demo")
   @ResponseStatus(HttpStatus.NO_CONTENT)
