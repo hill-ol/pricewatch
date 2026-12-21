@@ -2,17 +2,18 @@
 
 [![CI](https://github.com/hill-ol/pricewatch/actions/workflows/ci.yml/badge.svg)](https://github.com/hill-ol/pricewatch/actions/workflows/ci.yml)
 
-A self-hosted price tracker for Shopify stores. Paste a product link, name your price, and PriceWatch checks the price on a schedule and emails you when it drops to your target or below.
+A self-hosted price tracker for Shopify stores. Paste a product link, name your price, and PriceWatch checks the price on a schedule and emails you when it drops to your target or below. It's invite-only: people sign in with Google, and each person sees and gets alerts for only their own items.
 
 ![The PriceWatch dashboard: an "Add product" form beside two watched items, one at its target price with a Purchase button, one still $25 above its target](docs/dashboard.jpg)
 
 ## Features
 
+- **Accounts by invite.** Sign in with Google. The admin makes single-use invite links, optionally locked to one email, sees who used each one, and can revoke them. Everyone's items, codes and alerts are their own.
 - **Track any Shopify product variant.** Paste a product URL (with `?variant=`) and PriceWatch reads the price from the store's public Storefront GraphQL API. No scraping and no API key.
 - **Scheduled checks with full history.** A new item is checked as soon as it's added, then every 6 hours (configurable), and every result is kept as price history.
 - **One alert per price drop.** You get one email when an item reaches your target, sent to the Google account you signed in with. If the price climbs back above it, the alert re-arms for the next drop; if an email fails, it's retried on the next run.
 - **Discount codes.** Add a code to an item and PriceWatch checks it against the store's cart right away. Alerts use the price with the best working code, codes are rechecked on every run, and the Purchase button applies the code for you.
-- **Codes from store emails.** Each store gets its own Gmail address (`you+pw-<store>@gmail.com`). Sign up for the store's emails with it, and PriceWatch reads what arrives, checks any codes it finds, and adds the ones that work.
+- **Codes from store emails (admin only).** Each store gets its own Gmail address (`you+pw-<store>@gmail.com`). Sign up for the store's emails with it, and PriceWatch reads what arrives, checks any codes it finds, and adds the ones that work. They're read from the admin's Gmail, so only the admin has them.
 - **Details view.** Click any item for an interactive price chart (with your target line and a marker on the lowest price seen), lowest and highest prices, and a log of every price change.
 - **Edit targets in place.** Change a target price from the details view; the alert state updates to match.
 - **Works on phones.** The layout adapts down to 320px wide, with full-width buttons and larger tap areas on touch screens.
@@ -46,6 +47,7 @@ React UI ──REST──▶ WatchedItemController ──▶ WatchedItemService 
 ```
 
 - **Layers.** The controller only translates HTTP; `WatchedItemService` owns the business rules and transactions; repositories own persistence.
+- **Accounts and access.** Spring Security handles Google sign-in and keeps sessions in Postgres, and requests that change something need a CSRF token. Every item lookup also checks the owner, so someone else's item answers `404` as if it didn't exist. Each person can watch up to 25 items.
 - **Pluggable sources and channels.** `PriceCheckService` depends only on the `PriceSource` and `Notifier` interfaces, so another store or notification channel (SMS, Slack) needs no change to the scheduling or alert logic.
 - **No lost edits.** A price check and a target change can touch the same item at once. The check fetches the price first and then reloads the item before saving, and JPA optimistic locking (`@Version`) rejects a stale save instead of silently overwriting a newer change. The API answers such a clash with `409 Conflict`.
 - **Schema as code.** Flyway applies versioned SQL migrations at startup, and Hibernate only checks that the entities match them, so the database never changes behind your back.
@@ -58,7 +60,7 @@ React UI ──REST──▶ WatchedItemController ──▶ WatchedItemService 
 The UI is built from a small in-app component library in [`frontend/src/ui`](frontend/src/ui):
 
 - **Design tokens** ([`tokens.css`](frontend/src/ui/tokens.css)): every color, radius, shadow, font and timing value lives in one file, so a palette change is a single-file edit. All text colors meet WCAG AA contrast.
-- **Components:** `Button`, `IconButton`, `Badge`, `Card`, `Field`, `Input`, `Notice`, `Collapse`, `Skeleton` and `Confetti`.
+- **Components:** `Button`, `IconButton`, `Badge`, `Card`, `Field`, `Input`, `Notice`, `Collapse`, `Skeleton`, `Confetti`, `CopyValue` and `LogoMark`, plus a `useLoad` hook for loading data when a view opens.
 - **Accessibility built in:** `IconButton` requires a label, `Field` links its label, hint and error to the input automatically, notices announce themselves to screen readers, and every control has a visible keyboard focus style.
 - **Typography:** Bodoni Moda for the page title and Public Sans for everything else, both self-hosted (no calls to Google Fonts).
 
@@ -87,6 +89,8 @@ Then set, alongside the mail settings below:
 
 The first time you sign in as the admin, any items from before accounts become yours.
 
+For Docker, you can put these settings in `backend/.env` instead of your shell: copy [`backend/.env.example`](backend/.env.example). Git ignores `.env`.
+
 ### 2. Backend
 
 Set the email settings (optional: without them the app runs, and alerts just log a failure). For Gmail, `MAIL_PASSWORD` must be an [app password](https://support.google.com/accounts/answer/185833), not your normal password.
@@ -110,6 +114,11 @@ cd backend
 
 This also starts Postgres from [`backend/compose.yaml`](backend/compose.yaml) in Docker and creates the tables on the first run. Sign-ins are kept in Postgres too, so a restart doesn't sign anyone out. The API runs on `http://localhost:8080`. Data is kept in the `pricewatch_pricewatch-data` Docker volume, so it survives restarts.
 
+**Running from IntelliJ:** use the *PricewatchApplication* run configuration, not Maven's `spring-boot:run` goal, and set two things under *Run → Edit Configurations*:
+
+- **Environment variables:** `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `PRICEWATCH_ADMIN_EMAIL`, `MAIL_USERNAME` and `MAIL_PASSWORD`. Variables set in a terminal don't reach a run configuration.
+- **Working directory:** the `backend` folder (*Modify options → Working directory* if the field is hidden). Otherwise startup fails with `No Docker Compose file found`.
+
 ### 3. Frontend
 
 ```bash
@@ -126,7 +135,7 @@ On any Shopify store, open a product, select a size or option so the URL include
 
 ### 5. Store emails (optional)
 
-Store emails use the same Gmail login as alerts, so `MAIL_USERNAME` and `MAIL_PASSWORD` must be set. Without them, the item page says so and nothing is read.
+Only the admin has store emails, since they use the admin's Gmail. They use the same Gmail login as alerts, so `MAIL_USERNAME` and `MAIL_PASSWORD` must be set. Without them, the item page says so and nothing is read.
 
 1. Open an item. **Store emails** shows that store's address, e.g. `you+pw-the-lola-blanket@gmail.com`. Gmail delivers it to your normal inbox.
 2. Sign up for the store's emails or text-and-email offers on its website with that address.
@@ -134,11 +143,6 @@ Store emails use the same Gmail login as alerts, so `MAIL_USERNAME` and `MAIL_PA
 4. Every 15 minutes, PriceWatch reads unread mail sent to `+pw-` addresses, marks it read, and checks any codes in it. Working codes appear under Discount codes as **From email**, and an item that reaches its target gets its alert right away.
 
 To check it works, send the store's address an email containing `Use code <a real code>` from another account. Within 15 minutes the code should appear, and the backend log shows `Email "…" for <store>: 1 new code(s)`.
-
-**Running from IntelliJ:** use the *PricewatchApplication* run configuration, not Maven's `spring-boot:run` goal, and set two things under *Run → Edit Configurations*:
-
-- **Environment variables:** `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `PRICEWATCH_ADMIN_EMAIL`, `MAIL_USERNAME` and `MAIL_PASSWORD`. Variables set in a terminal don't reach a run configuration.
-- **Working directory:** the `backend` folder (*Modify options → Working directory* if the field is hidden). Otherwise startup fails with `No Docker Compose file found`.
 
 ### Running with Docker
 
@@ -181,14 +185,14 @@ Everything except `/actuator/health` and `/invite/{token}` needs a signed-in ses
 | `GET`    | `/invites`    | Admin only. Every invite, newest first, with its status (`OPEN`, `USED`, `EXPIRED`) and who used it |
 | `DELETE` | `/invites/{id}` | Admin only. Delete an invite; someone who already used it keeps their account |
 | `GET`    | `/items`      | List watched items, oldest first |
-| `POST`   | `/items`      | Add an item: `{ name, productUrl, storeDomain, variantId, targetPrice }` |
+| `POST`   | `/items`      | Add an item: `{ name, productUrl, storeDomain, variantId, targetPrice }`. Answers `409` past 25 items |
 | `PATCH`  | `/items/{id}` | Change the target: `{ targetPrice }`. If the current price is now above it, the alert re-arms |
 | `GET`    | `/items/{id}/history` | Price checks for an item, oldest first: `[{ price, checkedAt }]` |
 | `DELETE` | `/items/{id}` | Stop watching an item (also deletes its price history and codes) |
 | `GET`    | `/items/{id}/codes` | The item's discount codes and what the store said about each |
 | `POST`   | `/items/{id}/codes` | Add a code and check it with the store: `{ code }`. Returns the code and the updated item |
 | `DELETE` | `/items/{id}/codes/{codeId}` | Remove a code. Returns the updated item |
-| `GET`    | `/items/{id}/store-email` | The store's sign-up address and its latest email |
+| `GET`    | `/items/{id}/store-email` | The store's sign-up address and its latest email. For anyone but the admin: `{ enabled: false }` |
 | `GET`    | `/actuator/health` | `{ "status": "UP" }` when the app and its database are up |
 
 Errors use [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details, for example:
@@ -240,6 +244,7 @@ backend/src/main/java/io/github/hillol/pricewatch/
 backend/src/main/resources/db/migration/
                 Flyway SQL migrations (never edit one that has run; add the next version)
 frontend/src/
+  account/      sign-in screen, user menu, invite panel
   ui/           design tokens and the component library
   items/        item card, details view, price chart, target editor
   components/   page header and the add-item form
@@ -249,4 +254,6 @@ Dockerfile      builds the frontend and backend into one image
 
 ## Known limitations
 
+- **Alerts come from one Gmail account:** every alert is sent from `MAIL_USERNAME` to each person's Google email, so they see that address, and Gmail caps sending at about 500 a day.
+- **Admin access is set at sign-in:** after changing `PRICEWATCH_ADMIN_EMAIL`, people already signed in keep their old access until they sign out or their 14-day session ends.
 - **Store emails need Gmail:** addresses use Gmail's `+` addressing. Mail that lands in Spam isn't read, only To and Cc are matched, and codes shown only in an image can't be found.
