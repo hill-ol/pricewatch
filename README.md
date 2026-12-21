@@ -11,6 +11,8 @@ A self-hosted price tracker for Shopify stores. Paste a product link, name your 
 - **Track any Shopify product variant.** Paste a product URL (with `?variant=`) and PriceWatch reads the price from the store's public Storefront GraphQL API. No scraping and no API key.
 - **Scheduled checks with full history.** Every item is re-checked every 6 hours (configurable), and every result is kept as price history.
 - **One alert per price drop.** You get one email when an item reaches your target. If the price climbs back above it, the alert re-arms for the next drop; if an email fails, it's retried on the next run.
+- **Discount codes.** Add a code to an item and PriceWatch checks it against the store's cart right away. Alerts use the price with the best working code, codes are rechecked on every run, and the Purchase button applies the code for you.
+- **Codes from store emails.** Each store gets its own Gmail address (`you+pw-<store>@gmail.com`). Sign up for the store's emails with it, and PriceWatch reads what arrives, checks any codes it finds, and adds the ones that work.
 - **Details view.** Click any item for an interactive price chart (with your target line and a marker on the lowest price seen), lowest and highest prices, and a log of every price change.
 - **Edit targets in place.** Change a target price from the details view; the alert state updates to match.
 - **Works on phones.** The layout adapts down to 320px wide, with full-width buttons and larger tap areas on touch screens.
@@ -93,6 +95,19 @@ Open `http://localhost:5173`. The Vite dev server proxies `/items` to the backen
 
 On any Shopify store, open a product, select a size or option so the URL includes `?variant=...`, and paste that URL into the form.
 
+### 4. Store emails (optional)
+
+Store emails use the same Gmail login as alerts, so `MAIL_USERNAME` and `MAIL_PASSWORD` must be set. Without them, the item page says so and nothing is read.
+
+1. Open an item. **Store emails** shows that store's address, e.g. `you+pw-the-lola-blanket@gmail.com`. Gmail delivers it to your normal inbox.
+2. Sign up for the store's emails or text-and-email offers on its website with that address.
+3. If the store sends a confirmation email, a **Confirm subscription** button appears on the item page. It shows which site it opens; check it before clicking.
+4. Every 15 minutes, PriceWatch reads unread mail sent to `+pw-` addresses, marks it read, and checks any codes in it. Working codes appear under Discount codes as **From email**, and an item that reaches its target gets its alert right away.
+
+To check it works, send the store's address an email containing `Use code <a real code>` from another account. Within 15 minutes the code should appear, and the backend log shows `Email "…" for <store>: 1 new code(s)`.
+
+**Running from IntelliJ:** environment variables set in a terminal don't reach a run configuration. Add `MAIL_USERNAME`, `MAIL_PASSWORD` and `ALERT_EMAIL` under *Run → Edit Configurations → PricewatchApplication → Environment variables*.
+
 ### Configuration
 
 Set these in `backend/src/main/resources/application.properties`, or pass them as `--name=value` arguments:
@@ -104,6 +119,10 @@ Set these in `backend/src/main/resources/application.properties`, or pass them a
 | `pricewatch.shopify.connect-timeout` | `5s` | How long to wait to connect to a store |
 | `pricewatch.shopify.read-timeout` | `10s` | How long to wait for a store's response |
 | `pricewatch.alert-email` | `$ALERT_EMAIL` | Where price-drop emails go |
+| `pricewatch.inbox.poll-interval` | `PT15M` | How often store emails are read |
+| `pricewatch.inbox.tag` | `pw` | The tag in store addresses (`you+pw-<store>@gmail.com`) |
+| `pricewatch.inbox.max-per-poll` | `50` | Most emails read per run; the rest wait for the next |
+| `pricewatch.inbox.host` / `port` | `imap.gmail.com` / `993` | The IMAP server to read from |
 
 ## API
 
@@ -113,7 +132,11 @@ Set these in `backend/src/main/resources/application.properties`, or pass them a
 | `POST`   | `/items`      | Add an item: `{ name, productUrl, storeDomain, variantId, targetPrice }` |
 | `PATCH`  | `/items/{id}` | Change the target: `{ targetPrice }`. If the current price is now above it, the alert re-arms |
 | `GET`    | `/items/{id}/history` | Price checks for an item, oldest first: `[{ price, checkedAt }]` |
-| `DELETE` | `/items/{id}` | Stop watching an item (also deletes its price history) |
+| `DELETE` | `/items/{id}` | Stop watching an item (also deletes its price history and codes) |
+| `GET`    | `/items/{id}/codes` | The item's discount codes and what the store said about each |
+| `POST`   | `/items/{id}/codes` | Add a code and check it with the store: `{ code }`. Returns the code and the updated item |
+| `DELETE` | `/items/{id}/codes/{codeId}` | Remove a code. Returns the updated item |
+| `GET`    | `/items/{id}/store-email` | The store's sign-up address and its latest email |
 
 Errors use [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details, for example:
 
@@ -128,11 +151,11 @@ Errors use [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details, f
 
 ## Tests
 
-The backend has 63 tests, each at the level that fits what it checks:
+The backend has 96 tests, each at the level that fits what it checks:
 
 | Level | Covers |
 |-------|--------|
-| Unit tests | Alert rules (one email per drop, re-arming, retries), target changes, email content |
+| Unit tests | Alert rules (one email per drop, re-arming, retries), target changes, email content, code extraction, store addresses, reading emails |
 | HTTP client tests | Shopify responses and failures against a mock server, plus a real hanging server to prove the timeouts work |
 | MockMvc | Every endpoint's status codes, validation (including the security rules above) and error bodies |
 | Real database (H2) | Service queries and delete cascades, and that optimistic locking rejects a stale save |
@@ -168,3 +191,4 @@ frontend/src/
 ## Known limitations
 
 - **Single user:** there are no accounts; it's meant to be self-hosted for one person.
+- **Store emails need Gmail:** addresses use Gmail's `+` addressing. Mail that lands in Spam isn't read, only To and Cc are matched, and codes shown only in an image can't be found.
