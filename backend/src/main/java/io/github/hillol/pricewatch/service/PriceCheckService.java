@@ -1,5 +1,6 @@
 package io.github.hillol.pricewatch.service;
 
+import io.github.hillol.pricewatch.model.AppUser;
 import io.github.hillol.pricewatch.model.PriceCheck;
 import io.github.hillol.pricewatch.model.WatchedItem;
 import io.github.hillol.pricewatch.repository.PriceCheckRepository;
@@ -39,7 +40,7 @@ public class PriceCheckService {
 
   @Scheduled(initialDelayString = "PT10S", fixedDelayString = "${pricewatch.check-interval:PT6H}")
   public void checkAll() {
-    List<WatchedItem> items = watchedItemRepository.findAll();
+    List<WatchedItem> items = watchedItemRepository.findAllToCheck();
     log.info("Checking {} watched items", items.size());
 
     for (WatchedItem item : items) {
@@ -95,12 +96,18 @@ public class PriceCheckService {
     boolean atOrBelowTarget = price.compareTo(item.getTargetPrice()) <= 0;
 
     if (atOrBelowTarget && !item.isAlerted()) {
-      if (item.getOwner() == null) {
+      AppUser owner = item.getOwner();
+      if (owner == null) {
         log.info("{} has no owner yet, so no alert", item.getName());
         return;
       }
+      if (owner.isDemo()) {
+        // Nowhere to send it, but the item still shows as triggered.
+        item.setAlerted(true);
+        return;
+      }
       try {
-        notifier.sendPriceDrop(item.getOwner().getEmail(), item, price);
+        notifier.sendPriceDrop(owner.getEmail(), item, price);
         item.setAlerted(true);
         log.info("Alert sent for {}", item.getName());
       } catch (RuntimeException e) {

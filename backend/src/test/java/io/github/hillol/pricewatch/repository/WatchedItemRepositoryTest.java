@@ -89,4 +89,21 @@ class WatchedItemRepositoryTest {
     // The claim counts as a change, so a copy loaded before it can't overwrite it.
     assertThat(old).extracting("version").isEqualTo(1L);
   }
+
+  @Test
+  void theScheduledCheckSkipsDemoItems() {
+    Instant now = Instant.now();
+    AppUser person = entityManager.persist(new AppUser("google", "p", "p@example.com", "P", null, now));
+    AppUser demo = entityManager.persist(new AppUser(AppUser.DEMO_PROVIDER, "d", "demo@pricewatch.invalid", "D", null, now));
+    WatchedItem mine = blanket();
+    mine.setOwner(person);
+    WatchedItem demoItem = blanket();
+    demoItem.setOwner(demo);
+    WatchedItem unowned = blanket();
+    entityManager.persist(mine);
+    entityManager.persist(demoItem);
+    entityManager.persist(unowned);
+
+    assertThat(repository.findAllToCheck()).contains(mine, unowned).doesNotContain(demoItem);
+  }
 }

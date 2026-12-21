@@ -56,7 +56,7 @@ class PriceCheckServiceTest {
 
   /** The check loads these items, then reloads each by id before saving (unchanged here). */
   private void givenWatched(WatchedItem... items) {
-    when(watchedItemRepository.findAll()).thenReturn(List.of(items));
+    when(watchedItemRepository.findAllToCheck()).thenReturn(List.of(items));
     for (WatchedItem item : items) {
       // lenient: an item whose price fetch fails is never reloaded.
       lenient().when(watchedItemRepository.findWithOwnerById(item.getId())).thenReturn(Optional.of(item));
@@ -102,7 +102,7 @@ class PriceCheckServiceTest {
     service.check(item.getId());
 
     verify(notifier).sendPriceDrop("blanket@example.com", item, new BigDecimal("90.00"));
-    verify(watchedItemRepository, never()).findAll();
+    verify(watchedItemRepository, never()).findAllToCheck();
   }
 
   @Test
@@ -217,9 +217,22 @@ class PriceCheckServiceTest {
   }
 
   @Test
+  void aDemoItemAtItsTargetCountsAsAlertedWithoutAnEmail() {
+    WatchedItem item = item("blanket", "100.00");
+    item.setOwner(new AppUser(AppUser.DEMO_PROVIDER, "d", "demo@pricewatch.invalid", "Demo", null, Instant.now()));
+    givenWatched(item);
+    givenCurrentPrice(item, "90.00");
+
+    service.checkAll();
+
+    verifyNoInteractions(notifier);
+    assertThat(item.isAlerted()).isTrue();
+  }
+
+  @Test
   void appliesPriceToFreshCopySoATargetChangeDuringTheCheckIsKept() {
     WatchedItem snapshot = item("blanket", "100.00");
-    when(watchedItemRepository.findAll()).thenReturn(List.of(snapshot));
+    when(watchedItemRepository.findAllToCheck()).thenReturn(List.of(snapshot));
     givenCurrentPrice(snapshot, "90.00");
     // While the price was being fetched, the user lowered the target to 80.
     WatchedItem fresh = item("blanket", "80.00");
@@ -238,7 +251,7 @@ class PriceCheckServiceTest {
   @Test
   void skipsItemRemovedDuringTheCheck() {
     WatchedItem item = item("blanket", "100.00");
-    when(watchedItemRepository.findAll()).thenReturn(List.of(item));
+    when(watchedItemRepository.findAllToCheck()).thenReturn(List.of(item));
     givenCurrentPrice(item, "90.00");
     when(watchedItemRepository.findWithOwnerById(item.getId())).thenReturn(Optional.empty());
 
