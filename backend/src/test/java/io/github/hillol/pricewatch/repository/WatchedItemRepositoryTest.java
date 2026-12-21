@@ -8,6 +8,7 @@ import io.github.hillol.pricewatch.model.AppUser;
 import io.github.hillol.pricewatch.model.WatchedItem;
 import java.math.BigDecimal;
 import java.time.Instant;
+import org.hibernate.Hibernate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -51,6 +52,21 @@ class WatchedItemRepositoryTest {
 
     entityManager.clear();
     assertThat(repository.findById(id).orElseThrow().getTargetPrice()).isEqualByComparingTo("80.00");
+  }
+
+  @Test
+  void findWithOwnerLoadsTheOwnerToo() {
+    AppUser owner = entityManager.persist(
+        new AppUser("google", "owner", "owner@example.com", "Owner", null, Instant.now()));
+    WatchedItem item = blanket();
+    item.setOwner(owner);
+    Long id = entityManager.persistAndGetId(item, Long.class);
+    entityManager.flush();
+    entityManager.clear();
+
+    WatchedItem loaded = repository.findWithOwnerById(id).orElseThrow();
+
+    assertThat(Hibernate.isInitialized(loaded.getOwner())).isTrue();
   }
 
   @Test

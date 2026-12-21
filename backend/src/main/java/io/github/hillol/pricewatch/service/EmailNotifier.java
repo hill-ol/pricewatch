@@ -12,22 +12,19 @@ public class EmailNotifier implements Notifier {
 
   private final JavaMailSender mailSender;
   private final String fromEmail;
-  private final String alertEmail;
 
   public EmailNotifier(
       JavaMailSender mailSender,
-      @Value("${spring.mail.username}") String fromEmail,
-      @Value("${pricewatch.alert-email}") String alertEmail) {
+      @Value("${spring.mail.username}") String fromEmail) {
     this.mailSender = mailSender;
     this.fromEmail = fromEmail;
-    this.alertEmail = alertEmail;
   }
 
   @Override
-  public void sendPriceDrop(WatchedItem item, BigDecimal newPrice) {
+  public void sendPriceDrop(String to, WatchedItem item, BigDecimal newPrice) {
     SimpleMailMessage message = new SimpleMailMessage();
     message.setFrom(fromEmail);
-    message.setTo(alertEmail);
+    message.setTo(to);
     message.setSubject("Price drop: " + item.getName());
     boolean withCode = item.getBestCode() != null
         && item.getBestCodePrice() != null

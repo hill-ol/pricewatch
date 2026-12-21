@@ -53,7 +53,7 @@ public class PriceCheckService {
 
   /** Checks one item now, outside the schedule. */
   public void check(long itemId) {
-    watchedItemRepository.findById(itemId).ifPresent(this::checkOne);
+    watchedItemRepository.findWithOwnerById(itemId).ifPresent(this::checkOne);
   }
 
   /**
@@ -66,7 +66,7 @@ public class PriceCheckService {
     } catch (RuntimeException e) {
       log.warn("First price check failed for {}, the next run will retry: {}", item.getName(), e.getMessage());
     }
-    return watchedItemRepository.findById(item.getId()).orElse(item);
+    return watchedItemRepository.findWithOwnerById(item.getId()).orElse(item);
   }
 
   private void checkOne(WatchedItem snapshot) {
@@ -75,7 +75,7 @@ public class PriceCheckService {
     BigDecimal price = priceSource.fetchPrice(snapshot.getStoreDomain(), snapshot.getVariantId());
     promoCodes.recheckWorkingCodes(snapshot);
 
-    Optional<WatchedItem> current = watchedItemRepository.findById(snapshot.getId());
+    Optional<WatchedItem> current = watchedItemRepository.findWithOwnerById(snapshot.getId());
     if (current.isEmpty()) {
       log.info("{} was removed during the check, skipping", snapshot.getName());
       return;
@@ -95,8 +95,12 @@ public class PriceCheckService {
     boolean atOrBelowTarget = price.compareTo(item.getTargetPrice()) <= 0;
 
     if (atOrBelowTarget && !item.isAlerted()) {
+      if (item.getOwner() == null) {
+        log.info("{} has no owner yet, so no alert", item.getName());
+        return;
+      }
       try {
-        notifier.sendPriceDrop(item, price);
+        notifier.sendPriceDrop(item.getOwner().getEmail(), item, price);
         item.setAlerted(true);
         log.info("Alert sent for {}", item.getName());
       } catch (RuntimeException e) {

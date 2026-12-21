@@ -16,7 +16,7 @@ class EmailNotifierTest {
   @Test
   void sendsEmailWithPriceDetails() {
     JavaMailSender mailSender = mock(JavaMailSender.class);
-    EmailNotifier notifier = new EmailNotifier(mailSender, "from@example.com", "to@example.com");
+    EmailNotifier notifier = new EmailNotifier(mailSender, "from@example.com");
     WatchedItem item = new WatchedItem(
         "example.myshopify.com",
         "gid://shopify/ProductVariant/123",
@@ -24,14 +24,14 @@ class EmailNotifierTest {
         new BigDecimal("350.00"),
         "https://example.com/products/blanket?variant=123");
 
-    notifier.sendPriceDrop(item, new BigDecimal("325.00"));
+    notifier.sendPriceDrop("owner@example.com", item, new BigDecimal("325.00"));
 
     ArgumentCaptor<SimpleMailMessage> captor = ArgumentCaptor.forClass(SimpleMailMessage.class);
     verify(mailSender).send(captor.capture());
     SimpleMailMessage message = captor.getValue();
 
     assertThat(message.getFrom()).isEqualTo("from@example.com");
-    assertThat(message.getTo()).containsExactly("to@example.com");
+    assertThat(message.getTo()).containsExactly("owner@example.com");
     assertThat(message.getSubject()).isEqualTo("Price drop: Antique Ivory (Large)");
     assertThat(message.getText())
         .contains("$325.00", "$350.00", "https://example.com/products/blanket?variant=123");

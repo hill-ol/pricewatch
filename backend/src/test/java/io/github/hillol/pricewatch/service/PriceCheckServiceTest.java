@@ -10,11 +10,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import io.github.hillol.pricewatch.model.AppUser;
 import io.github.hillol.pricewatch.model.PriceCheck;
 import io.github.hillol.pricewatch.model.WatchedItem;
 import io.github.hillol.pricewatch.repository.PriceCheckRepository;
 import io.github.hillol.pricewatch.repository.WatchedItemRepository;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
@@ -47,6 +49,8 @@ class PriceCheckServiceTest {
         "https://example.com/products/" + name);
     // Ids are normally assigned by the database; the service reloads items by id.
     ReflectionTestUtils.setField(item, "id", ids.incrementAndGet());
+    // Alerts go to the owner, so each item's owner has an address made from its name.
+    item.setOwner(new AppUser("google", name, name + "@example.com", "Someone", null, Instant.now()));
     return item;
   }
 
@@ -55,7 +59,7 @@ class PriceCheckServiceTest {
     when(watchedItemRepository.findAll()).thenReturn(List.of(items));
     for (WatchedItem item : items) {
       // lenient: an item whose price fetch fails is never reloaded.
-      lenient().when(watchedItemRepository.findById(item.getId())).thenReturn(Optional.of(item));
+      lenient().when(watchedItemRepository.findWithOwnerById(item.getId())).thenReturn(Optional.of(item));
     }
   }
 
@@ -67,19 +71,19 @@ class PriceCheckServiceTest {
   @Test
   void checksANewItemRightAway() {
     WatchedItem item = item("blanket", "100.00");
-    when(watchedItemRepository.findById(item.getId())).thenReturn(Optional.of(item));
+    when(watchedItemRepository.findWithOwnerById(item.getId())).thenReturn(Optional.of(item));
     givenCurrentPrice(item, "90.00");
 
     WatchedItem checked = service.checkNew(item);
 
     assertThat(checked.getLastPrice()).isEqualByComparingTo("90.00");
-    verify(notifier).sendPriceDrop(item, new BigDecimal("90.00"));
+    verify(notifier).sendPriceDrop("blanket@example.com", item, new BigDecimal("90.00"));
   }
 
   @Test
   void newItemStaysUncheckedWhenTheStoreFails() {
     WatchedItem item = item("blanket", "100.00");
-    when(watchedItemRepository.findById(item.getId())).thenReturn(Optional.of(item));
+    when(watchedItemRepository.findWithOwnerById(item.getId())).thenReturn(Optional.of(item));
     when(priceSource.fetchPrice(item.getStoreDomain(), item.getVariantId()))
         .thenThrow(new PriceFetchException("store down"));
 
@@ -92,12 +96,12 @@ class PriceCheckServiceTest {
   @Test
   void checksOneItemOnRequest() {
     WatchedItem item = item("blanket", "100.00");
-    when(watchedItemRepository.findById(item.getId())).thenReturn(Optional.of(item));
+    when(watchedItemRepository.findWithOwnerById(item.getId())).thenReturn(Optional.of(item));
     givenCurrentPrice(item, "90.00");
 
     service.check(item.getId());
 
-    verify(notifier).sendPriceDrop(item, new BigDecimal("90.00"));
+    verify(notifier).sendPriceDrop("blanket@example.com", item, new BigDecimal("90.00"));
     verify(watchedItemRepository, never()).findAll();
   }
 
@@ -109,7 +113,7 @@ class PriceCheckServiceTest {
 
     service.checkAll();
 
-    verify(notifier).sendPriceDrop(item, new BigDecimal("100.00"));
+    verify(notifier).sendPriceDrop("blanket@example.com", item, new BigDecimal("100.00"));
     assertThat(item.isAlerted()).isTrue();
     assertThat(item.getLastPrice()).isEqualByComparingTo("100.00");
     verify(priceCheckRepository).save(any(PriceCheck.class));
@@ -160,7 +164,7 @@ class PriceCheckServiceTest {
     WatchedItem item = item("blanket", "100.00");
     givenWatched(item);
     givenCurrentPrice(item, "90.00");
-    doThrow(new RuntimeException("SMTP down")).when(notifier).sendPriceDrop(any(), any());
+    doThrow(new RuntimeException("SMTP down")).when(notifier).sendPriceDrop(any(), any(), any());
 
     service.checkAll();
 
@@ -180,9 +184,36 @@ class PriceCheckServiceTest {
 
     service.checkAll();
 
-    verify(notifier).sendPriceDrop(working, new BigDecimal("90.00"));
-    verify(notifier, never()).sendPriceDrop(eq(broken), any());
+    verify(notifier).sendPriceDrop("working@example.com", working, new BigDecimal("90.00"));
+    verify(notifier, never()).sendPriceDrop(any(), eq(broken), any());
     verify(watchedItemRepository, never()).save(broken);
+  }
+
+  @Test
+  void eachAlertGoesToItsOwner() {
+    WatchedItem mine = item("mine", "100.00");
+    WatchedItem theirs = item("theirs", "100.00");
+    givenWatched(mine, theirs);
+    givenCurrentPrice(mine, "90.00");
+    givenCurrentPrice(theirs, "90.00");
+
+    service.checkAll();
+
+    verify(notifier).sendPriceDrop("mine@example.com", mine, new BigDecimal("90.00"));
+    verify(notifier).sendPriceDrop("theirs@example.com", theirs, new BigDecimal("90.00"));
+  }
+
+  @Test
+  void anItemWithNoOwnerStaysArmedWithoutAnAlert() {
+    WatchedItem item = item("blanket", "100.00");
+    item.setOwner(null);
+    givenWatched(item);
+    givenCurrentPrice(item, "90.00");
+
+    service.checkAll();
+
+    verifyNoInteractions(notifier);
+    assertThat(item.isAlerted()).isFalse();
   }
 
   @Test
@@ -193,7 +224,7 @@ class PriceCheckServiceTest {
     // While the price was being fetched, the user lowered the target to 80.
     WatchedItem fresh = item("blanket", "80.00");
     ReflectionTestUtils.setField(fresh, "id", snapshot.getId());
-    when(watchedItemRepository.findById(snapshot.getId())).thenReturn(Optional.of(fresh));
+    when(watchedItemRepository.findWithOwnerById(snapshot.getId())).thenReturn(Optional.of(fresh));
 
     service.checkAll();
 
@@ -209,7 +240,7 @@ class PriceCheckServiceTest {
     WatchedItem item = item("blanket", "100.00");
     when(watchedItemRepository.findAll()).thenReturn(List.of(item));
     givenCurrentPrice(item, "90.00");
-    when(watchedItemRepository.findById(item.getId())).thenReturn(Optional.empty());
+    when(watchedItemRepository.findWithOwnerById(item.getId())).thenReturn(Optional.empty());
 
     service.checkAll();
 

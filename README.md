@@ -10,7 +10,7 @@ A self-hosted price tracker for Shopify stores. Paste a product link, name your 
 
 - **Track any Shopify product variant.** Paste a product URL (with `?variant=`) and PriceWatch reads the price from the store's public Storefront GraphQL API. No scraping and no API key.
 - **Scheduled checks with full history.** A new item is checked as soon as it's added, then every 6 hours (configurable), and every result is kept as price history.
-- **One alert per price drop.** You get one email when an item reaches your target. If the price climbs back above it, the alert re-arms for the next drop; if an email fails, it's retried on the next run.
+- **One alert per price drop.** You get one email when an item reaches your target, sent to the Google account you signed in with. If the price climbs back above it, the alert re-arms for the next drop; if an email fails, it's retried on the next run.
 - **Discount codes.** Add a code to an item and PriceWatch checks it against the store's cart right away. Alerts use the price with the best working code, codes are rechecked on every run, and the Purchase button applies the code for you.
 - **Codes from store emails.** Each store gets its own Gmail address (`you+pw-<store>@gmail.com`). Sign up for the store's emails with it, and PriceWatch reads what arrives, checks any codes it finds, and adds the ones that work.
 - **Details view.** Click any item for an interactive price chart (with your target line and a marker on the lowest price seen), lowest and highest prices, and a log of every price change.
@@ -94,7 +94,6 @@ Set the email settings (optional: without them the app runs, and alerts just log
 ```bash
 export MAIL_USERNAME=you@gmail.com
 export MAIL_PASSWORD=your-app-password
-export ALERT_EMAIL=where-alerts-go@example.com
 ```
 
 On Windows PowerShell:
@@ -102,7 +101,6 @@ On Windows PowerShell:
 ```powershell
 $env:MAIL_USERNAME = "you@gmail.com"
 $env:MAIL_PASSWORD = "your-app-password"
-$env:ALERT_EMAIL = "where-alerts-go@example.com"
 ```
 
 ```bash
@@ -139,7 +137,7 @@ To check it works, send the store's address an email containing `Use code <a rea
 
 **Running from IntelliJ:** use the *PricewatchApplication* run configuration, not Maven's `spring-boot:run` goal, and set two things under *Run → Edit Configurations*:
 
-- **Environment variables:** `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `PRICEWATCH_ADMIN_EMAIL`, `MAIL_USERNAME`, `MAIL_PASSWORD` and `ALERT_EMAIL`. Variables set in a terminal don't reach a run configuration.
+- **Environment variables:** `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `PRICEWATCH_ADMIN_EMAIL`, `MAIL_USERNAME` and `MAIL_PASSWORD`. Variables set in a terminal don't reach a run configuration.
 - **Working directory:** the `backend` folder (*Modify options → Working directory* if the field is hidden). Otherwise startup fails with `No Docker Compose file found`.
 
 ### Running with Docker
@@ -164,7 +162,6 @@ Set these in `backend/src/main/resources/application.properties`, or pass them a
 | `pricewatch.shopify.api-version` | `2026-07` | Shopify Storefront API version; Shopify retires each version after about a year |
 | `pricewatch.shopify.connect-timeout` | `5s` | How long to wait to connect to a store |
 | `pricewatch.shopify.read-timeout` | `10s` | How long to wait for a store's response |
-| `pricewatch.alert-email` | `$ALERT_EMAIL` | Where price-drop emails go |
 | `pricewatch.inbox.poll-interval` | `PT15M` | How often store emails are read |
 | `pricewatch.inbox.tag` | `pw` | The tag in store addresses (`you+pw-<store>@gmail.com`) |
 | `pricewatch.inbox.max-per-poll` | `50` | Most emails read per run; the rest wait for the next |
@@ -207,7 +204,7 @@ Errors use [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details, f
 
 ## Tests
 
-The backend has 144 tests, each at the level that fits what it checks:
+The backend has 147 tests, each at the level that fits what it checks:
 
 | Level | Covers |
 |-------|--------|
@@ -252,5 +249,4 @@ Dockerfile      builds the frontend and backend into one image
 
 ## Known limitations
 
-- **Accounts are new:** signing in works, but everyone signed in still sees every item, and alerts all go to `ALERT_EMAIL`. Items and alerts per person come next.
 - **Store emails need Gmail:** addresses use Gmail's `+` addressing. Mail that lands in Spam isn't read, only To and Cc are matched, and codes shown only in an image can't be found.
