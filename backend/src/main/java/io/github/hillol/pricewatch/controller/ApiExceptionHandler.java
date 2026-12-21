@@ -1,5 +1,6 @@
 package io.github.hillol.pricewatch.controller;
 
+import io.github.hillol.pricewatch.service.DemoLimitException;
 import io.github.hillol.pricewatch.service.ItemLimitException;
 import io.github.hillol.pricewatch.service.ItemNotFoundException;
 import io.github.hillol.pricewatch.service.PriceFetchException;
@@ -54,6 +55,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler(ItemLimitException.class)
   public ProblemDetail handleItemLimit(ItemLimitException ex) {
     return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+  }
+
+  @ExceptionHandler(DemoLimitException.class)
+  public ProblemDetail handleDemoLimit(DemoLimitException ex) {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
   }
 
   /** The store couldn't be reached or gave an answer we couldn't read, e.g. while checking a code. */

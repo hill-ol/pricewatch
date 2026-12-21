@@ -1,5 +1,6 @@
 package io.github.hillol.pricewatch.service;
 
+import io.github.hillol.pricewatch.model.AppUser;
 import io.github.hillol.pricewatch.model.PriceCheck;
 import io.github.hillol.pricewatch.model.WatchedItem;
 import io.github.hillol.pricewatch.repository.AppUserRepository;
@@ -21,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class WatchedItemService {
 
   public static final int MAX_ITEMS_PER_USER = 25;
+  public static final int MAX_ITEMS_PER_DEMO = 8;
 
   private final WatchedItemRepository items;
   private final PriceCheckRepository priceChecks;
@@ -45,11 +47,13 @@ public class WatchedItemService {
   @Transactional
   public WatchedItem create(
       long userId, String storeDomain, String variantId, String name, BigDecimal targetPrice, String productUrl) {
-    if (items.countByOwnerId(userId) >= MAX_ITEMS_PER_USER) {
-      throw new ItemLimitException(MAX_ITEMS_PER_USER);
+    AppUser owner = users.getReferenceById(userId);
+    int limit = owner.isDemo() ? MAX_ITEMS_PER_DEMO : MAX_ITEMS_PER_USER;
+    if (items.countByOwnerId(userId) >= limit) {
+      throw new ItemLimitException(limit);
     }
     WatchedItem item = new WatchedItem(storeDomain, variantId, name, targetPrice, productUrl);
-    item.setOwner(users.getReferenceById(userId));
+    item.setOwner(owner);
     return items.save(item);
   }
 

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.startsWith;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -18,6 +19,7 @@ import io.github.hillol.pricewatch.model.AppUser;
 import io.github.hillol.pricewatch.model.WatchedItem;
 import io.github.hillol.pricewatch.repository.AppUserRepository;
 import io.github.hillol.pricewatch.repository.WatchedItemRepository;
+import io.github.hillol.pricewatch.security.DemoCleanup;
 import io.github.hillol.pricewatch.security.PendingInvite;
 import io.github.hillol.pricewatch.security.SignInPages;
 import io.github.hillol.pricewatch.security.SignedInUser;
@@ -25,6 +27,7 @@ import io.github.hillol.pricewatch.service.InviteService;
 import jakarta.servlet.http.Cookie;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.UUID;
@@ -45,7 +48,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
  * and checks who can reach what. Nothing here is rolled back, so users get random ids that
  * no other test uses.
  */
-@SpringBootTest
+@SpringBootTest(properties = "pricewatch.demo.enabled=true")
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class PricewatchApplicationTests {
@@ -54,6 +57,7 @@ class PricewatchApplicationTests {
   @Autowired private AppUserRepository users;
   @Autowired private InviteService inviteService;
   @Autowired private WatchedItemRepository items;
+  @Autowired private DemoCleanup demoCleanup;
 
   private AppUser newUser() {
     String subject = UUID.randomUUID().toString();
@@ -198,5 +202,47 @@ class PricewatchApplicationTests {
         .andExpect(jsonPath("$[*].id").value(not(hasItem((int) id))));
     mvc.perform(get("/items/" + id + "/history").with(as(TestUsers.signedIn(other.getId(), false))))
         .andExpect(status().isNotFound());
+  }
+
+  /** Starts a demo like the sign-in page does and returns its session cookie. */
+  private Cookie startDemo() throws Exception {
+    return mvc.perform(post("/demo").with(csrf()))
+        .andExpect(status().isNoContent())
+        .andReturn().getResponse().getCookie("SESSION");
+  }
+
+  @Test
+  void tryTheDemoSignsInToAFreshDemoAccount() throws Exception {
+    Cookie demo = startDemo();
+
+    mvc.perform(get("/me").cookie(demo))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.name").value("Demo visitor"))
+        .andExpect(jsonPath("$.demo").value(true));
+    mvc.perform(get("/items").cookie(demo))
+        .andExpect(jsonPath("$.length()").value(4));
+  }
+
+  @Test
+  void eachVisitorGetsTheirOwnDemo() throws Exception {
+    int first = JsonPath.read(mvc.perform(get("/items").cookie(startDemo()))
+        .andReturn().getResponse().getContentAsString(), "$[0].id");
+
+    mvc.perform(get("/items").cookie(startDemo()))
+        .andExpect(jsonPath("$[*].id").value(not(hasItem(first))));
+  }
+
+  @Test
+  void startingADemoNeedsTheCsrfToken() throws Exception {
+    mvc.perform(post("/demo")).andExpect(status().isForbidden());
+  }
+
+  @Test
+  void cleaningUpADemoSignsItsBrowserOut() throws Exception {
+    Cookie demo = startDemo();
+
+    demoCleanup.run(Instant.now().plus(Duration.ofHours(25)));
+
+    mvc.perform(get("/me").cookie(demo)).andExpect(status().isUnauthorized());
   }
 }

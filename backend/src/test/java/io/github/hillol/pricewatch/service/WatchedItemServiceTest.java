@@ -131,6 +131,19 @@ class WatchedItemServiceTest {
     assertThat(createBlanket(someoneElse, "Theirs", "100.00").getId()).isNotNull();
   }
 
+  @Test
+  void aDemoCanWatchFewerItems() {
+    long demo = users.save(new AppUser(
+        AppUser.DEMO_PROVIDER, "demo", DemoService.EMAIL, "Demo visitor", null, Instant.now())).getId();
+    for (int i = 0; i < WatchedItemService.MAX_ITEMS_PER_DEMO; i++) {
+      createBlanket(demo, "Item " + i, "100.00");
+    }
+
+    assertThatThrownBy(() -> createBlanket(demo, "One too many", "100.00"))
+        .isInstanceOf(ItemLimitException.class)
+        .hasMessageContaining("up to " + WatchedItemService.MAX_ITEMS_PER_DEMO);
+  }
+
   private void assertNotFoundEverywhere(long id) {
     assertThatThrownBy(() -> service.history(me, id)).isInstanceOf(ItemNotFoundException.class);
     assertThatThrownBy(() -> service.updateTargetPrice(me, id, BigDecimal.TEN))
