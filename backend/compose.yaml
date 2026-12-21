@@ -1,4 +1,6 @@
 # Postgres for local development. Spring Boot starts it with the app and stops it after.
+# To run the whole app in Docker instead, from the repo root:
+#   docker compose -f backend/compose.yaml --profile app up --build
 name: pricewatch
 
 services:
@@ -13,6 +15,29 @@ services:
       - "127.0.0.1::5432"
     volumes:
       - pricewatch-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "pricewatch", "-d", "pricewatch"]
+      interval: 2s
+      retries: 15
+
+  # The app's Docker image. Only starts with --profile app, so a local run still starts just Postgres.
+  app:
+    profiles: [app]
+    build: ..
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/pricewatch
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      ALERT_EMAIL: ${ALERT_EMAIL:-}
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      start_period: 30s
 
 volumes:
   pricewatch-data:

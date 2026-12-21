@@ -1,6 +1,7 @@
 import type { NewItem, PricePoint, PromoCode, StoreEmail, WatchedItem } from './types'
 
-// Every call to the backend goes through here. In dev, Vite proxies /items to the Spring Boot app.
+// Every call to the backend goes through here, on the same origin: in dev Vite proxies /items to
+// Spring Boot, and in the Docker image Spring Boot serves this app itself.
 
 // The backend's RFC 9457 error body (see ApiExceptionHandler). Validation errors add `errors`.
 type Problem = {
