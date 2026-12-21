@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
 import { TrashIcon } from '@phosphor-icons/react'
 import type { PromoCode, PromoCodeStatus, WatchedItem } from '../types'
@@ -7,6 +7,7 @@ import { money } from '../format'
 import { Button } from '../ui/Button'
 import { Field } from '../ui/Field'
 import { IconButton } from '../ui/IconButton'
+import { useLoad } from '../ui/useLoad'
 import './PromoCodes.css'
 
 type Props = {
@@ -31,24 +32,10 @@ function describe(code: PromoCode): string {
 
 /** The item's discount codes, and a form to add one. Each code is checked with the store when added. */
 function PromoCodes({ item, onItemChange }: Props) {
-    const [codes, setCodes] = useState<PromoCode[]>([])
+    const { data: codes, setData: setCodes, failed } = useLoad<PromoCode[]>(() => getCodes(item.id), [], item.id)
     const [draft, setDraft] = useState('')
     const [saving, setSaving] = useState(false)
     const [error, setError] = useState<string | null>(null)
-
-    useEffect(() => {
-        let cancelled = false
-        getCodes(item.id)
-            .then((loaded) => {
-                if (!cancelled) setCodes(loaded)
-            })
-            .catch(() => {
-                if (!cancelled) setError("Couldn't load this item's codes.")
-            })
-        return () => {
-            cancelled = true
-        }
-    }, [item.id])
 
     async function handleSubmit(event: FormEvent) {
         event.preventDefault()
@@ -118,7 +105,7 @@ function PromoCodes({ item, onItemChange }: Props) {
                     value={draft}
                     onChange={(event) => setDraft(event.target.value)}
                     onKeyDown={handleKeyDown}
-                    error={error}
+                    error={error ?? (failed ? "Couldn't load this item's codes." : null)}
                     autoComplete="off"
                     spellCheck={false}
                     maxLength={64}

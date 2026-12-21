@@ -1,53 +1,21 @@
-import { useEffect, useState } from 'react'
-import { CheckIcon, CopyIcon } from '@phosphor-icons/react'
+import { useState } from 'react'
 import type { StoreEmail, WatchedItem } from '../types'
 import { getStoreEmail } from '../api'
 import { dateTime, host, shopDomain } from '../format'
-import { Button, ButtonLink } from '../ui/Button'
+import { ButtonLink } from '../ui/Button'
+import { CopyValue } from '../ui/CopyValue'
 import { Skeleton } from '../ui/Skeleton'
+import { useLoad } from '../ui/useLoad'
 import './StoreEmails.css'
 
 type Props = {
     item: WatchedItem
 }
 
-const COPIED_MS = 2000
-
 /** The address to sign up for a store's emails with. Codes that work are added to the item. */
 function StoreEmails({ item }: Props) {
-    const [info, setInfo] = useState<StoreEmail | null>(null)
-    const [failed, setFailed] = useState(false)
-    const [copied, setCopied] = useState(false)
+    const { data: info, failed } = useLoad<StoreEmail | null>(() => getStoreEmail(item.id), null, item.id)
     const [openedLink, setOpenedLink] = useState<string | null>(null)
-
-    useEffect(() => {
-        let cancelled = false
-        getStoreEmail(item.id)
-            .then((loaded) => {
-                if (!cancelled) setInfo(loaded)
-            })
-            .catch(() => {
-                if (!cancelled) setFailed(true)
-            })
-        return () => {
-            cancelled = true
-        }
-    }, [item.id])
-
-    useEffect(() => {
-        if (!copied) return
-        const timer = setTimeout(() => setCopied(false), COPIED_MS)
-        return () => clearTimeout(timer)
-    }, [copied])
-
-    async function copy(address: string) {
-        try {
-            await navigator.clipboard.writeText(address)
-            setCopied(true)
-        } catch {
-            // Clipboard blocked: the address is on screen to copy.
-        }
-    }
 
     let body
     if (failed) {
@@ -62,7 +30,6 @@ function StoreEmails({ item }: Props) {
             </p>
         )
     } else {
-        const address = info.address
         const confirmLink = info.confirmLink !== openedLink ? info.confirmLink : null
         body = (
             <>
@@ -70,17 +37,7 @@ function StoreEmails({ item }: Props) {
                     Sign up for {shopDomain(item)}'s emails with this address. Codes that work for this item are
                     added below automatically.
                 </p>
-                <div className="store-emails__address">
-                    <span className="store-emails__value">{address}</span>
-                    <Button
-                        variant="secondary"
-                        size="sm"
-                        icon={copied ? <CheckIcon size={16} /> : <CopyIcon size={16} />}
-                        onClick={() => copy(address)}
-                    >
-                        {copied ? 'Copied' : 'Copy'}
-                    </Button>
-                </div>
+                <CopyValue value={info.address} />
                 {confirmLink && (
                     <div className="store-emails__confirm">
                         <span className="store-emails__text">An email asks you to confirm the subscription.</span>
