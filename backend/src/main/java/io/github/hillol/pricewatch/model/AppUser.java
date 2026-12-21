@@ -13,6 +13,9 @@ import java.time.Instant;
 @Table(name = "app_user", uniqueConstraints = @UniqueConstraint(columnNames = {"provider", "subject"}))
 public class AppUser {
 
+  /** Provider of a demo account */
+  public static final String DEMO_PROVIDER = "demo";
+
   @Id
   @GeneratedValue
   private Long id;
@@ -21,7 +24,6 @@ public class AppUser {
   @Column(nullable = false, length = 32)
   private String provider;
 
-  /** The provider's permanent id for this person. */
   @Column(nullable = false)
   private String subject;
 
@@ -88,5 +90,9 @@ public class AppUser {
 
   public Instant getLastSignInAt() {
     return lastSignInAt;
+  }
+
+  public boolean isDemo() {
+    return DEMO_PROVIDER.equals(provider);
   }
 }

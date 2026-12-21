@@ -24,10 +24,18 @@ public interface WatchedItemRepository extends JpaRepository<WatchedItem, Long> 
   Optional<WatchedItem> findWithOwnerById(Long id);
 
   /**
-   * Gives every item from before accounts to this user, and returns how many. "versioned" bumps
-   * each item's version, so a copy loaded before the claim can't save over it.
+   * Gives every item from before accounts to this user, and returns how many.
    */
   @Modifying(clearAutomatically = true)
   @Query("update versioned WatchedItem i set i.owner = :owner where i.owner is null")
   int claimUnowned(AppUser owner);
+
+  /** Items the scheduled check covers. Not including demos. */
+  @Query("select i from WatchedItem i left join i.owner o where o is null or o.provider <> '"
+      + AppUser.DEMO_PROVIDER + "'")
+  List<WatchedItem> findAllToCheck();
+
+  @Modifying
+  @Query("delete from WatchedItem i where i.owner.id in :ownerIds")
+  void deleteByOwnerIds(List<Long> ownerIds);
 }
