@@ -57,9 +57,18 @@ public class Invite {
     this.expiresAt = expiresAt;
   }
 
+  public enum Status { OPEN, USED, EXPIRED }
+
+  public Status statusAt(Instant now) {
+    if (usedBy != null) {
+      return Status.USED;
+    }
+    return now.isBefore(expiresAt) ? Status.OPEN : Status.EXPIRED;
+  }
+
   /** Whether it can still let someone in: not used yet and not expired. */
   public boolean isOpen(Instant now) {
-    return usedBy == null && now.isBefore(expiresAt);
+    return statusAt(now) == Status.OPEN;
   }
 
   /** Whether this account may use it: any account, unless the invite names one. */

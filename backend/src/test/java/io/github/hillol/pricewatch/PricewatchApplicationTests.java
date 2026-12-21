@@ -4,6 +4,7 @@ import static io.github.hillol.pricewatch.TestUsers.as;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -14,19 +15,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import io.github.hillol.pricewatch.model.AppUser;
-import io.github.hillol.pricewatch.model.Invite;
 import io.github.hillol.pricewatch.model.WatchedItem;
 import io.github.hillol.pricewatch.repository.AppUserRepository;
-import io.github.hillol.pricewatch.repository.InviteRepository;
 import io.github.hillol.pricewatch.repository.WatchedItemRepository;
 import io.github.hillol.pricewatch.security.PendingInvite;
 import io.github.hillol.pricewatch.security.SignInPages;
 import io.github.hillol.pricewatch.security.SignedInUser;
-import io.github.hillol.pricewatch.service.InviteTokens;
+import io.github.hillol.pricewatch.service.InviteService;
 import jakarta.servlet.http.Cookie;
-import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.UUID;
@@ -38,7 +36,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.session.Session;
 import org.springframework.session.SessionRepository;
+import com.jayway.jsonpath.JsonPath;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 /**
  * Starts the whole app on Postgres, which also checks the Flyway schema matches the entities,
@@ -52,7 +52,7 @@ class PricewatchApplicationTests {
 
   @Autowired private MockMvc mvc;
   @Autowired private AppUserRepository users;
-  @Autowired private InviteRepository invites;
+  @Autowired private InviteService inviteService;
   @Autowired private WatchedItemRepository items;
 
   private AppUser newUser() {
@@ -101,23 +101,71 @@ class PricewatchApplicationTests {
         .andExpect(status().isForbidden());
   }
 
-  /** The page's side of CSRF: read the cookie, send it back in a header. */
-  @Test
-  void theCsrfCookieLetsThePageSignOut() throws Exception {
-    SignedInUser user = TestUsers.signedIn(7, false);
+  /** The page's side of CSRF: read the cookie, then send it back in a header. */
+  private RequestPostProcessor csrfAs(SignedInUser user) throws Exception {
     Cookie csrf = mvc.perform(get("/me").with(as(user)))
         .andExpect(cookie().exists("XSRF-TOKEN"))
         .andReturn().getResponse().getCookie("XSRF-TOKEN");
+    return request -> {
+      request.setCookies(csrf);
+      request.addHeader("X-XSRF-TOKEN", csrf.getValue());
+      return request;
+    };
+  }
 
-    mvc.perform(post("/logout").with(as(user)).cookie(csrf).header("X-XSRF-TOKEN", csrf.getValue()))
+  @Test
+  void theCsrfCookieLetsThePageSignOut() throws Exception {
+    SignedInUser user = TestUsers.signedIn(7, false);
+
+    mvc.perform(post("/logout").with(as(user)).with(csrfAs(user)))
         .andExpect(status().isOk());
   }
 
   @Test
+  void invitesAreForTheAdminOnly() throws Exception {
+    mvc.perform(get("/invites").with(as(TestUsers.signedIn(7, false))))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void theAdminMakesAnInviteLinkThatWorks() throws Exception {
+    SignedInUser admin = TestUsers.signedIn(newUser().getId(), true);
+
+    String url = JsonPath.read(mvc.perform(post("/invites").with(as(admin)).with(csrfAs(admin))
+            .contentType(MediaType.APPLICATION_JSON).content("{\"email\": \"friend@example.com\"}"))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.url").value(startsWith("http://localhost/invite/")))
+        .andExpect(jsonPath("$.invite.status").value("OPEN"))
+        .andReturn().getResponse().getContentAsString(), "$.url");
+
+    mvc.perform(get(url.substring("http://localhost".length())))
+        .andExpect(redirectedUrl(SignInPages.START));
+    mvc.perform(get("/invites").with(as(admin)))
+        .andExpect(jsonPath("$[*].email").value(hasItem("friend@example.com")));
+  }
+
+  @Test
+  void anInviteWithNoBodyIsForAnyone() throws Exception {
+    SignedInUser admin = TestUsers.signedIn(newUser().getId(), true);
+
+    mvc.perform(post("/invites").with(as(admin)).with(csrfAs(admin)))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.invite.email").doesNotExist());
+  }
+
+  @Test
+  void anInviteEmailMustLookLikeOne() throws Exception {
+    SignedInUser admin = TestUsers.signedIn(newUser().getId(), true);
+
+    mvc.perform(post("/invites").with(as(admin)).with(csrfAs(admin))
+            .contentType(MediaType.APPLICATION_JSON).content("{\"email\": \"not an email\"}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors.email").exists());
+  }
+
+  @Test
   void anInviteLinkIsRememberedAndStartsSignIn() throws Exception {
-    AppUser admin = newUser();
-    String token = InviteTokens.newToken();
-    invites.save(new Invite(InviteTokens.hash(token), null, admin, Instant.now(), Instant.now().plus(Duration.ofDays(7))));
+    String token = inviteService.create(newUser().getId(), null).token();
 
     Cookie sessionCookie = mvc.perform(get("/invite/" + token))
         .andExpect(redirectedUrl(SignInPages.START))

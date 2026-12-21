@@ -24,13 +24,14 @@ import org.springframework.test.context.TestPropertySource;
 
 /** Runs sign-in against a real Postgres, so invites, users and the item claim are saved for real. */
 @DataJpaTest
-@Import({AccountService.class, TestcontainersConfiguration.class})
+@Import({AccountService.class, InviteService.class, TestcontainersConfiguration.class})
 @TestPropertySource(properties = "pricewatch.admin-email=Admin@Example.com")
 class AccountServiceTest {
 
   @Autowired private AccountService accounts;
   @Autowired private AppUserRepository users;
   @Autowired private InviteRepository invites;
+  @Autowired private InviteService inviteService;
   @Autowired private WatchedItemRepository items;
 
   private AppUser admin;
@@ -44,15 +45,21 @@ class AccountServiceTest {
     return new Profile("google", subject, email, true, "Someone", null);
   }
 
-  /** Saves an invite and returns its link's token. */
-  private String invite(String email, Instant expiresAt) {
-    String token = InviteTokens.newToken();
-    invites.save(new Invite(InviteTokens.hash(token), email, admin, Instant.now(), expiresAt));
-    return token;
+  /** Makes an invite the way the admin does and returns its link's token. */
+  private String invite(String email) {
+    return inviteService.create(admin.getId(), email).token();
   }
 
   private String invite() {
-    return invite(null, Instant.now().plus(Duration.ofDays(7)));
+    return invite(null);
+  }
+
+  /** The service can't make an expired invite, so this one is saved by hand. */
+  private String expiredInvite() {
+    String token = InviteTokens.newToken();
+    Instant created = Instant.now().minus(InviteService.LIFETIME).minus(Duration.ofMinutes(1));
+    invites.save(new Invite(InviteTokens.hash(token), null, admin, created, created.plus(InviteService.LIFETIME)));
+    return token;
   }
 
   private void assertRefused(Profile profile, String token, Reason reason) {
@@ -109,14 +116,14 @@ class AccountServiceTest {
 
   @Test
   void anExpiredInviteIsRefused() {
-    String token = invite(null, Instant.now().minus(Duration.ofMinutes(1)));
+    String token = expiredInvite();
 
     assertRefused(google("friend-id", "friend@example.com"), token, Reason.INVITE_EXPIRED);
   }
 
   @Test
   void anInviteForSomeoneElseIsRefused() {
-    String token = invite("friend@example.com", Instant.now().plus(Duration.ofDays(7)));
+    String token = invite("friend@example.com");
 
     assertRefused(google("other-id", "other@example.com"), token, Reason.WRONG_ACCOUNT);
     assertThat(accounts.signIn(google("friend-id", "Friend@Example.com"), token)).isNotNull();

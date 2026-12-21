@@ -180,6 +180,9 @@ Everything except `/actuator/health` and `/invite/{token}` needs a signed-in ses
 | `GET`    | `/oauth2/authorization/google` | Start Google sign-in (a page link, not an API call) |
 | `GET`    | `/invite/{token}` | Where invite links point: remembers the invite, then starts Google sign-in. A link that can't be used goes back to `/?signin=<reason>` |
 | `POST`   | `/logout`     | Sign out |
+| `POST`   | `/invites`    | Admin only. Make a single-use link that lasts 7 days: `{ email? }`; with an email, only that Google account can use it. Returns `{ invite, url }`, the only time the link is shown |
+| `GET`    | `/invites`    | Admin only. Every invite, newest first, with its status (`OPEN`, `USED`, `EXPIRED`) and who used it |
+| `DELETE` | `/invites/{id}` | Admin only. Delete an invite; someone who already used it keeps their account |
 | `GET`    | `/items`      | List watched items, oldest first |
 | `POST`   | `/items`      | Add an item: `{ name, productUrl, storeDomain, variantId, targetPrice }` |
 | `PATCH`  | `/items/{id}` | Change the target: `{ targetPrice }`. If the current price is now above it, the alert re-arms |
@@ -204,7 +207,7 @@ Errors use [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details, f
 
 ## Tests
 
-The backend has 130 tests, each at the level that fits what it checks:
+The backend has 144 tests, each at the level that fits what it checks:
 
 | Level | Covers |
 |-------|--------|

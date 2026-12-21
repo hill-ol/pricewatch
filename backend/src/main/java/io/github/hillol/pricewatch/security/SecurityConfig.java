@@ -27,6 +27,7 @@ public class SecurityConfig {
         .authorizeHttpRequests(requests -> requests
             .requestMatchers("/", "/index.html", "/assets/**", "/favicon.svg", "/invite/*", "/error", "/actuator/health")
             .permitAll()
+            .requestMatchers("/invites/**").hasRole("ADMIN")
             .anyRequest().authenticated())
         .oauth2Login(login -> login
             .userInfoEndpoint(userInfo -> userInfo.oidcUserService(googleUsers))

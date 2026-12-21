@@ -24,6 +24,16 @@ class InviteTest {
   }
 
   @Test
+  void statusGoesFromOpenToExpiredOrUsed() {
+    Invite invite = invite(null);
+    assertThat(invite.statusAt(NOW)).isEqualTo(Invite.Status.OPEN);
+    assertThat(invite.statusAt(NOW.plus(Duration.ofDays(7)))).isEqualTo(Invite.Status.EXPIRED);
+
+    invite.useBy(new AppUser("google", "2", "friend@example.com", "Friend", null, NOW), NOW);
+    assertThat(invite.statusAt(NOW.plus(Duration.ofDays(7)))).isEqualTo(Invite.Status.USED);
+  }
+
+  @Test
   void worksOnlyOnce() {
     Invite invite = invite(null);
     AppUser friend = new AppUser("google", "2", "friend@example.com", "Friend", null, NOW);
