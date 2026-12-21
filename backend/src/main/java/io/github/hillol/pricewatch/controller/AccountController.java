@@ -22,12 +22,12 @@ public class AccountController {
     this.accounts = accounts;
   }
 
-  public record Me(String name, String email, String pictureUrl, boolean admin) {}
+  public record Me(String name, String email, String pictureUrl, boolean admin, boolean demo) {}
 
   /** Who's signed in. A 401 means nobody, and the page shows its sign-in button. */
   @GetMapping("/me")
   public Me me(@AuthenticationPrincipal SignedInUser user) {
-    return new Me(user.getFullName(), user.getEmail(), user.getPicture(), user.isAdmin());
+    return new Me(user.getFullName(), user.getEmail(), user.getPicture(), user.isAdmin(), user.isDemo());
   }
 
   /**

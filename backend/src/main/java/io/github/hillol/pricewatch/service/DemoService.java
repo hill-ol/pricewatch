@@ -20,8 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class DemoService {
 
-  private static final Logger log = LoggerFactory.getLogger(DemoService.class);
-
   public static final Duration LIFETIME = Duration.ofHours(24);
   /** The .invalid domain can never receive mail. */
   static final String EMAIL = "demo@pricewatch.invalid";
@@ -59,26 +57,18 @@ public class DemoService {
     return user;
   }
 
-  @Scheduled(initialDelayString = "PT1M", fixedDelayString = "PT1H")
+  /** Deletes demo accounts older than a day, with everything in them. Returns their subjects. */
   @Transactional
-  public void deleteExpired() {
-    int deleted = deleteExpired(Instant.now());
-    if (deleted > 0) {
-      log.info("Deleted {} expired demo accounts", deleted);
+  public List<String> deleteExpired(Instant now) {
+    List<AppUser> expired = users.findByProviderAndCreatedAtBefore(AppUser.DEMO_PROVIDER, now.minus(LIFETIME));
+    if (expired.isEmpty()) {
+      return List.of();
     }
-  }
-
-  /** Deletes demo accounts older than a day, with everything in them. Returns how many. */
-  @Transactional
-  public int deleteExpired(Instant now) {
-    List<Long> ids = users.findIdsByProviderAndCreatedAtBefore(AppUser.DEMO_PROVIDER, now.minus(LIFETIME));
-    if (ids.isEmpty()) {
-      return 0;
-    }
+    List<Long> ids = expired.stream().map(AppUser::getId).toList();
     codes.deleteByOwnerIds(ids);
     priceChecks.deleteByOwnerIds(ids);
     items.deleteByOwnerIds(ids);
     users.deleteAllByIdInBatch(ids);
-    return ids.size();
+    return expired.stream().map(AppUser::getSubject).toList();
   }
 }

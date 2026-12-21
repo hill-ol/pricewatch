@@ -82,7 +82,7 @@ class DemoServiceTest {
     items.save(kept);
     List<WatchedItem> oldItems = itemsOf(old);
 
-    assertThat(demos.deleteExpired(now)).isEqualTo(1);
+    assertThat(demos.deleteExpired(now)).containsExactly(old.getSubject());
 
     // The bulk deletes skip Hibernate's cache of loaded rows, so clear it to see what's really left.
     entityManager.clear();

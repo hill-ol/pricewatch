@@ -5,7 +5,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
 
 public interface AppUserRepository extends JpaRepository<AppUser, Long> {
 
@@ -13,6 +12,5 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
 
   long countByProviderAndCreatedAtAfter(String provider, Instant after);
 
-  @Query("select u.id from AppUser u where u.provider = :provider and u.createdAt < :before")
-  List<Long> findIdsByProviderAndCreatedAtBefore(String provider, Instant before);
+  List<AppUser> findByProviderAndCreatedAtBefore(String provider, Instant before);
 }
