@@ -7,12 +7,15 @@ import java.util.Map;
 import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.ClientHttpRequestFactory;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.UnknownContentTypeException;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -78,6 +81,14 @@ public class ShopifyStorefrontClient {
           .body(body)
           .retrieve()
           .body(JsonNode.class);
+    } catch (HttpClientErrorException e) {
+      if (e.getStatusCode() == HttpStatus.TOO_MANY_REQUESTS) {
+        throw new PriceFetchException("Rate limited by " + storeDomain);
+      }
+      throw new StoreRejectedException(storeDomain + " has no storefront API: " + e.getStatusCode());
+    } catch (UnknownContentTypeException e) {
+      // Usually a 200 HTML page, which is what most non-Shopify sites send for an unknown path.
+      throw new StoreRejectedException(storeDomain + " answered with " + e.getContentType() + ", not JSON");
     } catch (RestClientException e) {
       throw new PriceFetchException("Request to " + storeDomain + " failed: " + e.getMessage());
     }

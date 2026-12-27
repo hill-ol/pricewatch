@@ -22,6 +22,10 @@ import io.github.hillol.pricewatch.model.WatchedItem;
 import io.github.hillol.pricewatch.service.ItemLimitException;
 import io.github.hillol.pricewatch.service.ItemNotFoundException;
 import io.github.hillol.pricewatch.service.PriceCheckService;
+import io.github.hillol.pricewatch.service.PriceFetchException;
+import io.github.hillol.pricewatch.service.ProductResolver;
+import io.github.hillol.pricewatch.service.ResolvedProduct;
+import io.github.hillol.pricewatch.service.UnsupportedLinkException;
 import io.github.hillol.pricewatch.service.WatchedItemService;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -52,16 +56,19 @@ class WatchedItemControllerTest {
 
   @MockitoBean private WatchedItemService service;
   @MockitoBean private PriceCheckService priceChecks;
+  @MockitoBean private ProductResolver products;
+
+  private static final String PRODUCT_URL =
+      "https://example.com/collections/sale/products/blanket?variant=123&utm_source=google";
+  private static final String CLEAN_URL = "https://example.com/products/blanket?variant=123";
 
   private static final String VALID_ITEM = """
       {
-        "storeDomain": "example.myshopify.com",
-        "variantId": "gid://shopify/ProductVariant/123",
         "name": "Blanket",
         "targetPrice": 100.00,
-        "productUrl": "https://example.com/products/blanket?variant=123"
+        "productUrl": "%s"
       }
-      """;
+      """.formatted(PRODUCT_URL);
 
   private static WatchedItem blanket(String targetPrice) {
     return new WatchedItem(
@@ -69,25 +76,26 @@ class WatchedItemControllerTest {
         new BigDecimal(targetPrice), "https://example.com/products/blanket");
   }
 
-  /** Makes service.create return an item built from whatever the controller passed in. */
+  /**
+   * Makes the link resolve to a Shopify variant priced at 90, service.create return an item
+   * built from whatever the controller passed in, and recording the first price set it.
+   */
   private void givenCreateEchoesInput() {
+    when(products.resolve(anyString())).thenReturn(new ResolvedProduct(
+        "example.com", "gid://shopify/ProductVariant/123", CLEAN_URL, new BigDecimal("90.00")));
     when(service.create(anyLong(), anyString(), anyString(), anyString(), any(), anyString()))
         .thenAnswer(inv -> new WatchedItem(
             inv.getArgument(1), inv.getArgument(2), inv.getArgument(3),
             inv.getArgument(4), inv.getArgument(5)));
-    when(priceChecks.checkNew(any())).thenAnswer(inv -> inv.getArgument(0));
+    when(priceChecks.recordFirstPrice(any(), any())).thenAnswer(inv -> {
+      WatchedItem item = inv.getArgument(0);
+      item.setLastPrice(inv.getArgument(1));
+      return item;
+    });
   }
 
-  private ResultActions postItem(String storeDomain, String variantId, String productUrl) throws Exception {
-    return postJson("""
-        {
-          "storeDomain": "%s",
-          "variantId": "%s",
-          "name": "Blanket",
-          "targetPrice": 100.00,
-          "productUrl": "%s"
-        }
-        """.formatted(storeDomain, variantId, productUrl));
+  private ResultActions postItem(String productUrl) throws Exception {
+    return postJson(VALID_ITEM.replace(PRODUCT_URL, productUrl));
   }
 
   private ResultActions postJson(String json) throws Exception {
@@ -113,15 +121,34 @@ class WatchedItemControllerTest {
 
     verify(service).create(
         USER_ID,
-        "example.myshopify.com",
+        "example.com",
         "gid://shopify/ProductVariant/123",
         "Blanket",
         new BigDecimal("100.00"),
-        "https://example.com/products/blanket?variant=123");
+        CLEAN_URL);
+  }
+
+  @Test
+  void acceptsLinksLongerThanTheColumnSinceOnlyTheCleanLinkIsSaved() throws Exception {
+    givenCreateEchoesInput();
+
+    postItem(PRODUCT_URL + "&gclid=" + "x".repeat(400))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.productUrl").value(CLEAN_URL));
+  }
+
+  @Test
+  void rejectsLinksPastTheInputLimit() throws Exception {
+    postItem("https://example.com/p?q=" + "x".repeat(2048))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors.productUrl").value("is too long"));
+
+    verifyNoInteractions(service, products);
   }
 
   @Test
   void createPastTheLimitIs409() throws Exception {
+    givenCreateEchoesInput();
     when(service.create(anyLong(), anyString(), anyString(), anyString(), any(), anyString()))
         .thenThrow(new ItemLimitException(25));
 
@@ -131,26 +158,37 @@ class WatchedItemControllerTest {
   }
 
   @Test
-  void createReturnsTheItemAfterItsFirstCheck() throws Exception {
+  void createRecordsThePriceFoundWhileResolving() throws Exception {
     givenCreateEchoesInput();
-    when(priceChecks.checkNew(any())).thenAnswer(inv -> {
-      WatchedItem checked = inv.getArgument(0);
-      checked.setLastPrice(new BigDecimal("90.00"));
-      return checked;
-    });
 
     postJson(VALID_ITEM)
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.lastPrice").value(90.00));
   }
 
-  @ParameterizedTest
-  @ValueSource(strings = {"example.myshopify.com", "lolablankets.com", "shop.example.co.uk"})
-  void acceptsStoreHostnames(String storeDomain) throws Exception {
-    givenCreateEchoesInput();
+  @Test
+  void unsupportedLinkIsAFieldErrorOnProductUrl() throws Exception {
+    when(products.resolve(anyString())).thenThrow(new UnsupportedLinkException(
+        "isn't a product page PriceWatch can track. It works with Shopify stores for now."));
 
-    postItem(storeDomain, "gid://shopify/ProductVariant/123", "https://example.com/p")
-        .andExpect(status().isCreated());
+    postJson(VALID_ITEM)
+        .andExpect(status().isBadRequest())
+        .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(jsonPath("$.detail").value("Some fields are invalid."))
+        .andExpect(jsonPath("$.errors.productUrl")
+            .value("isn't a product page PriceWatch can track. It works with Shopify stores for now."));
+
+    verifyNoInteractions(service);
+  }
+
+  @Test
+  void unreachableStoreIs502() throws Exception {
+    when(products.resolve(anyString())).thenThrow(new PriceFetchException("timed out"));
+
+    postJson(VALID_ITEM)
+        .andExpect(status().isBadGateway());
+
+    verifyNoInteractions(service);
   }
 
   @Test
@@ -161,20 +199,18 @@ class WatchedItemControllerTest {
         .andExpect(status().isBadRequest())
         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
         .andExpect(jsonPath("$.detail").value("Some fields are invalid."))
-        .andExpect(jsonPath("$.errors.storeDomain").value("must not be blank"))
-        .andExpect(jsonPath("$.errors.variantId").value("must not be blank"))
         .andExpect(jsonPath("$.errors.productUrl").value("must not be blank"))
         .andExpect(jsonPath("$.errors.name").doesNotExist());
 
-    verifyNoInteractions(service);
+    verifyNoInteractions(service, products);
   }
 
   @Test
   void reportsTheRequiredRuleWhenAFieldBreaksSeveral() throws Exception {
-    // "" breaks both @NotBlank and @Pattern; "must not be blank" is the useful one to show.
-    postItem("", "gid://shopify/ProductVariant/123", "https://example.com/p")
+    // "" breaks both @NotBlank and @Pattern. "must not be blank" is the useful one to show.
+    postItem("")
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.errors.storeDomain").value("must not be blank"));
+        .andExpect(jsonPath("$.errors.productUrl").value("must not be blank"));
   }
 
   @Test
@@ -187,43 +223,13 @@ class WatchedItemControllerTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {
-      "localhost",
-      "127.0.0.1",
-      "169.254.169.254",
-      "evil.com:8080",
-      "evil.com/path",
-      "user@evil.com",
-      "https://evil.com",
-      "evil",
-      "-bad.com"})
-  void rejectsStoreDomainsThatAreNotPlainHostnames(String storeDomain) throws Exception {
-    postItem(storeDomain, "gid://shopify/ProductVariant/123", "https://example.com/p")
-        .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.errors.storeDomain")
-            .value("must be a store hostname like example.myshopify.com"));
-
-    verifyNoInteractions(service);
-  }
-
-  @ParameterizedTest
   @ValueSource(strings = {"javascript:alert(1)", "ftp://example.com/p", "example.com/p", "https://"})
   void rejectsProductUrlsThatAreNotHttp(String productUrl) throws Exception {
-    postItem("example.myshopify.com", "gid://shopify/ProductVariant/123", productUrl)
+    postItem(productUrl)
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.errors.productUrl").value("must be an http(s) URL"));
 
-    verifyNoInteractions(service);
-  }
-
-  @ParameterizedTest
-  @ValueSource(strings = {"123", "gid://shopify/Product/123", "gid://shopify/ProductVariant/abc"})
-  void rejectsMalformedVariantIds(String variantId) throws Exception {
-    postItem("example.myshopify.com", variantId, "https://example.com/p")
-        .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.errors.variantId").value("must look like gid://shopify/ProductVariant/123"));
-
-    verifyNoInteractions(service);
+    verifyNoInteractions(service, products);
   }
 
   @Test

@@ -24,23 +24,10 @@ type FormField = keyof typeof emptyForm
 type FieldErrors = Partial<Record<FormField, string>>
 
 // Where each server-side field error is shown, and what to call the field in the message.
-// storeDomain and variantId are derived from the pasted URL, so their errors appear under it.
 const SERVER_FIELDS: Record<string, { field: FormField; subject: string }> = {
     name: { field: 'name', subject: 'Product name' },
     productUrl: { field: 'productUrl', subject: 'Product URL' },
-    storeDomain: { field: 'productUrl', subject: "The URL's store address" },
-    variantId: { field: 'productUrl', subject: "The URL's variant" },
     targetPrice: { field: 'targetPrice', subject: 'Target price' },
-}
-
-function parseProductUrl(url: string) {
-    const parsed = new URL(url)
-    const variant = parsed.searchParams.get('variant')
-    return {
-        storeDomain: parsed.hostname,
-        // Shopify variant ids are numeric; anything else gets the "pick a size" hint.
-        variantId: variant && /^\d+$/.test(variant) ? `gid://shopify/ProductVariant/${variant}` : null,
-    }
 }
 
 /** Groups the server's field errors under the form field each belongs to, one line per message. */
@@ -72,22 +59,11 @@ function AddItemForm({ onAdd }: Props) {
         event.preventDefault()
         setFieldErrors({})
         setFormError(null)
-
-        const { storeDomain, variantId } = parseProductUrl(form.productUrl)
-        if (!variantId) {
-            setFieldErrors({
-                productUrl: 'Pick a size or option on the product page first, then copy the URL. It should include "?variant=".',
-            })
-            return
-        }
-
         setSubmitting(true)
         try {
             await onAdd({
                 name: form.name,
                 productUrl: form.productUrl,
-                storeDomain,
-                variantId,
                 targetPrice: Number(form.targetPrice),
             })
             setForm(emptyForm)

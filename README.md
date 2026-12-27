@@ -12,7 +12,7 @@ A self-hosted price tracker for Shopify stores. Paste a product link, name your 
 
 - **Accounts by invite.** Sign in with Google. The admin makes single-use invite links, optionally locked to one email, sees who used each one, and can revoke them. Everyone's items, codes and alerts are their own.
 - **Try the demo.** Visitors without an invite can open a throwaway demo account with sample items, price history and discount codes. Each visitor gets their own, it sends no emails, and it's deleted after a day. It's off unless `PRICEWATCH_DEMO=true`.
-- **Track any Shopify product variant.** Paste a product URL (with `?variant=`) and PriceWatch reads the price from the store's public Storefront GraphQL API. No scraping and no API key.
+- **Track any Shopify product variant.** Paste a product URL and PriceWatch reads the price from the store's public Storefront GraphQL API. No scraping and no API key. The link is checked against the store when you add it, so links from other sites, or to a product the store doesn't have, are turned away with a clear message.
 - **Scheduled checks with full history.** A new item is checked as soon as it's added, then every 6 hours (configurable), and every result is kept as price history.
 - **One alert per price drop.** You get one email when an item reaches your target, sent to the Google account you signed in with. If the price climbs back above it, the alert re-arms for the next drop; if an email fails, it's retried on the next run.
 - **Discount codes.** Add a code to an item and PriceWatch checks it against the store's cart right away. Alerts use the price with the best working code, codes are rechecked on every run, and the Purchase button applies the code for you.
@@ -136,7 +136,7 @@ Open `http://localhost:5173`. The Vite dev server proxies the API and Google sig
 
 ### 4. Add an item
 
-On any Shopify store, open a product, select a size or option so the URL includes `?variant=...`, and paste that URL into the form.
+On any Shopify store, open a product and paste its URL into the form. If the product comes in several sizes or options, select one first so the URL includes `?variant=...`.
 
 ### 5. Store emails (optional)
 
@@ -258,7 +258,7 @@ Everything except `/actuator/health`, `/invite/{token}` and `/demo` needs a sign
 | `GET`    | `/invites`    | Admin only. Every invite, newest first, with its status (`OPEN`, `USED`, `EXPIRED`) and who used it |
 | `DELETE` | `/invites/{id}` | Admin only. Delete an invite; someone who already used it keeps their account |
 | `GET`    | `/items`      | List watched items, oldest first |
-| `POST`   | `/items`      | Add an item: `{ name, productUrl, storeDomain, variantId, targetPrice }`. Answers `409` past 25 items (8 in a demo) |
+| `POST`   | `/items`      | Add an item: `{ name, productUrl, targetPrice }`. The server asks the store for the product's price first and saves a clean link without tracking parameters: `400` with `errors.productUrl` when the link can't be tracked, `502` when the store can't be reached, `409` past 25 items (8 in a demo) |
 | `PATCH`  | `/items/{id}` | Change the target: `{ targetPrice }`. If the current price is now above it, the alert re-arms |
 | `GET`    | `/items/{id}/history` | Price checks for an item, oldest first: `[{ price, checkedAt }]` |
 | `DELETE` | `/items/{id}` | Stop watching an item (also deletes its price history and codes) |
@@ -275,13 +275,13 @@ Errors use [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details, f
   "status": 400,
   "title": "Bad Request",
   "detail": "Some fields are invalid.",
-  "errors": { "storeDomain": "must be a store hostname like example.myshopify.com" }
+  "errors": { "productUrl": "isn't a product page PriceWatch can track. It works with Shopify stores for now." }
 }
 ```
 
 ## Tests
 
-The backend has 158 tests, each at the level that fits what it checks:
+The backend has 179 tests, each at the level that fits what it checks:
 
 | Level | Covers |
 |-------|--------|

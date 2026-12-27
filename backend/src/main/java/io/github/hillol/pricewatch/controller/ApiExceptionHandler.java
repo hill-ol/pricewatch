@@ -4,6 +4,7 @@ import io.github.hillol.pricewatch.service.DemoLimitException;
 import io.github.hillol.pricewatch.service.ItemLimitException;
 import io.github.hillol.pricewatch.service.ItemNotFoundException;
 import io.github.hillol.pricewatch.service.PriceFetchException;
+import io.github.hillol.pricewatch.service.UnsupportedLinkException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -60,6 +61,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler(DemoLimitException.class)
   public ProblemDetail handleDemoLimit(DemoLimitException ex) {
     return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+  }
+
+  /** Shaped like a validation error, so the form shows the message under the URL field. */
+  @ExceptionHandler(UnsupportedLinkException.class)
+  public ProblemDetail handleUnsupportedLink(UnsupportedLinkException ex) {
+    ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Some fields are invalid.");
+    problem.setProperty("errors", Map.of("productUrl", ex.getMessage()));
+    return problem;
   }
 
   /** The store couldn't be reached or gave an answer we couldn't read, e.g. while checking a code. */

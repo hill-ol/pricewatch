@@ -3,6 +3,8 @@ package io.github.hillol.pricewatch.controller;
 import io.github.hillol.pricewatch.model.WatchedItem;
 import io.github.hillol.pricewatch.security.SignedInUser;
 import io.github.hillol.pricewatch.service.PriceCheckService;
+import io.github.hillol.pricewatch.service.ProductResolver;
+import io.github.hillol.pricewatch.service.ResolvedProduct;
 import io.github.hillol.pricewatch.service.WatchedItemService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -32,10 +34,13 @@ public class WatchedItemController {
 
   private final WatchedItemService service;
   private final PriceCheckService priceChecks;
+  private final ProductResolver products;
 
-  public WatchedItemController(WatchedItemService service, PriceCheckService priceChecks) {
+  public WatchedItemController(
+      WatchedItemService service, PriceCheckService priceChecks, ProductResolver products) {
     this.service = service;
     this.priceChecks = priceChecks;
+    this.products = products;
   }
 
   @GetMapping
@@ -46,14 +51,12 @@ public class WatchedItemController {
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
   public WatchedItem create(@AuthenticationPrincipal SignedInUser user, @Valid @RequestBody CreateItemRequest request) {
+    // Resolved outside create's transaction, so a slow store never holds a database connection.
+    ResolvedProduct product = products.resolve(request.productUrl());
     WatchedItem item = service.create(
-        user.getUserId(),
-        request.storeDomain(),
-        request.variantId(),
-        request.name(),
-        request.targetPrice(),
-        request.productUrl());
-    return priceChecks.checkNew(item);
+        user.getUserId(), product.storeDomain(), product.productId(),
+        request.name(), request.targetPrice(), product.productUrl());
+    return priceChecks.recordFirstPrice(item, product.price());
   }
 
   @GetMapping("/{id}/history")
@@ -77,25 +80,10 @@ public class WatchedItemController {
   }
 
   /**
-   * storeDomain becomes the host the server calls, so only a plain public hostname is allowed:
-   * no scheme, port, path, credentials, "localhost" or IP address. productUrl is rendered as a
-   * link in the UI, so only http(s) URLs are allowed (this blocks "javascript:" links). The
-   * 255-character limits match the database columns, so long input is a 400 instead of a 500.
+   * Only http(s) links, which blocks "javascript:" links. productUrl may be long because only
+   * its cleaned-up form is saved. name's limit matches its column, so long input is a 400, not a 500.
    */
   public record CreateItemRequest(
-      @NotBlank
-      @Size(max = 253)
-      @Pattern(
-          regexp = "([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,63}",
-          message = "must be a store hostname like example.myshopify.com")
-      String storeDomain,
-
-      @NotBlank
-      @Pattern(
-          regexp = "gid://shopify/ProductVariant/\\d+",
-          message = "must look like gid://shopify/ProductVariant/123")
-      String variantId,
-
       @NotBlank
       @Size(max = 255)
       String name,
@@ -105,7 +93,7 @@ public class WatchedItemController {
       BigDecimal targetPrice,
 
       @NotBlank
-      @Size(max = 255)
+      @Size(max = 2048, message = "is too long")
       @Pattern(regexp = "https?://\\S+", message = "must be an http(s) URL")
       String productUrl) {}
 

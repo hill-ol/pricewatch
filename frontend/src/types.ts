@@ -46,8 +46,6 @@ export type PricePoint = {
 export type NewItem = {
     name: string
     productUrl: string
-    storeDomain: string
-    variantId: string
     targetPrice: number
 }
 

@@ -58,15 +58,11 @@ public class PriceCheckService {
   }
 
   /**
-   * Checks a just-added item, so it shows a price (and alerts) without waiting for the next run.
-   * Returns the item as saved; if the store can't be reached, returns it unchecked.
+   * Records the price fetched while resolving a just-added item, so it shows a price (and
+   * alerts) without waiting for the next run or fetching the same price twice.
    */
-  public WatchedItem checkNew(WatchedItem item) {
-    try {
-      checkOne(item);
-    } catch (RuntimeException e) {
-      log.warn("First price check failed for {}, the next run will retry: {}", item.getName(), e.getMessage());
-    }
+  public WatchedItem recordFirstPrice(WatchedItem item, BigDecimal price) {
+    record(item, price);
     return watchedItemRepository.findWithOwnerById(item.getId()).orElse(item);
   }
 
@@ -75,7 +71,10 @@ public class PriceCheckService {
     // a fresh copy keeps any target change made in the meantime instead of overwriting it.
     BigDecimal price = priceSource.fetchPrice(snapshot.getStoreDomain(), snapshot.getVariantId());
     promoCodes.recheckWorkingCodes(snapshot);
+    record(snapshot, price);
+  }
 
+  private void record(WatchedItem snapshot, BigDecimal price) {
     Optional<WatchedItem> current = watchedItemRepository.findWithOwnerById(snapshot.getId());
     if (current.isEmpty()) {
       log.info("{} was removed during the check, skipping", snapshot.getName());

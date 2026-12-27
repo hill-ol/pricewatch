@@ -69,28 +69,15 @@ class PriceCheckServiceTest {
   }
 
   @Test
-  void checksANewItemRightAway() {
+  void recordsANewItemsFirstPriceWithoutFetchingAgain() {
     WatchedItem item = item("blanket", "100.00");
     when(watchedItemRepository.findWithOwnerById(item.getId())).thenReturn(Optional.of(item));
-    givenCurrentPrice(item, "90.00");
 
-    WatchedItem checked = service.checkNew(item);
+    WatchedItem checked = service.recordFirstPrice(item, new BigDecimal("90.00"));
 
     assertThat(checked.getLastPrice()).isEqualByComparingTo("90.00");
     verify(notifier).sendPriceDrop("blanket@example.com", item, new BigDecimal("90.00"));
-  }
-
-  @Test
-  void newItemStaysUncheckedWhenTheStoreFails() {
-    WatchedItem item = item("blanket", "100.00");
-    when(watchedItemRepository.findWithOwnerById(item.getId())).thenReturn(Optional.of(item));
-    when(priceSource.fetchPrice(item.getStoreDomain(), item.getVariantId()))
-        .thenThrow(new PriceFetchException("store down"));
-
-    WatchedItem checked = service.checkNew(item);
-
-    assertThat(checked.getLastPrice()).isNull();
-    verifyNoInteractions(notifier);
+    verifyNoInteractions(priceSource);
   }
 
   @Test

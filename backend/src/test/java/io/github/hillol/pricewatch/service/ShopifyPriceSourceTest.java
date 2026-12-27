@@ -7,12 +7,16 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withTooManyRequests;
 
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.net.InetSocketAddress;
 import java.net.SocketTimeoutException;
+import java.net.URI;
 import java.time.Duration;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -22,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.test.web.client.ResponseActions;
@@ -36,6 +41,7 @@ class ShopifyPriceSourceTest {
   // Deliberately not the default, so the tests prove the configured version is the one used.
   private static final String API_VERSION = "2025-10";
   private static final String ENDPOINT = "https://example.myshopify.com/api/2025-10/graphql.json";
+  private static final String CLEAN_URL = "https://example.myshopify.com/products/blanket?variant=123";
 
   private MockRestServiceServer server;
   private ShopifyPriceSource priceSource;
@@ -102,6 +108,124 @@ class ShopifyPriceSourceTest {
     }
   }
 
+  // --- resolve ---
+
+  @ParameterizedTest
+  @ValueSource(strings = {"/dp/B0GZC3SKSB", "/", "/products", "/products/", "/collections/all"})
+  void pathsWithoutAProductAreNotShopifys(String path) {
+    assertThat(priceSource.resolve(link(path))).isEmpty();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {
+      "/products/blanket?variant=123",
+      "/collections/sale/products/blanket?variant=123",
+      "/en-ca/products/blanket/?variant=123&utm_source=x"})
+  void resolvesTheChosenVariant(String pathAndQuery) {
+    expectShopifyRequest()
+        .andExpect(jsonPath("$.variables.id").value(VARIANT))
+        .andRespond(json("""
+            {"data": {"node": {"price": {"amount": "325.0"}}}}
+            """));
+
+    assertThat(priceSource.resolve(link(pathAndQuery)))
+        .contains(new ResolvedProduct(STORE, VARIANT, CLEAN_URL, new BigDecimal("325.0")));
+  }
+
+  @Test
+  void keepsAnEncodedHandleEncodedInTheLinkButDecodedForTheApi() {
+    expectShopifyRequest()
+        .andExpect(jsonPath("$.variables.handle").value("café-blanket"))
+        .andRespond(json("""
+            {"data": {"product": {"variants": {"nodes": [
+              {"id": "gid://shopify/ProductVariant/123", "price": {"amount": "99.00"}}
+            ]}}}}
+            """));
+
+    assertThat(priceSource.resolve(link("/products/caf%C3%A9-blanket")))
+        .map(ResolvedProduct::productUrl)
+        .contains("https://" + STORE + "/products/caf%C3%A9-blanket?variant=123");
+  }
+
+  @Test
+  void rejectsAVariantTheStoreDoesNotHave() {
+    expectShopifyRequest().andRespond(json("""
+        {"data": {"node": null}}
+        """));
+
+    assertResolveRejects("/products/blanket?variant=123", "points to a variant this store doesn't have");
+  }
+
+  @Test
+  void rejectsAVariantThatIsNotANumberWithoutCallingTheStore() {
+    assertResolveRejects("/products/blanket?variant=abc", "has a variant PriceWatch can't read");
+  }
+
+  @Test
+  void resolvesAProductWithOnlyOneVariantWithoutAVariantInTheLink() {
+    expectShopifyRequest()
+        .andExpect(jsonPath("$.variables.handle").value("blanket"))
+        .andRespond(json("""
+            {"data": {"product": {"variants": {"nodes": [
+              {"id": "gid://shopify/ProductVariant/123", "price": {"amount": "99.00"}}
+            ]}}}}
+            """));
+
+    assertThat(priceSource.resolve(link("/products/blanket")))
+        .contains(new ResolvedProduct(STORE, VARIANT, CLEAN_URL, new BigDecimal("99.00")));
+  }
+
+  @Test
+  void asksToPickAnOptionWhenTheProductHasSeveralVariants() {
+    expectShopifyRequest().andRespond(json("""
+        {"data": {"product": {"variants": {"nodes": [
+          {"id": "gid://shopify/ProductVariant/1", "price": {"amount": "99.00"}},
+          {"id": "gid://shopify/ProductVariant/2", "price": {"amount": "129.00"}}
+        ]}}}}
+        """));
+
+    assertResolveRejects("/products/blanket", "has no variant. Pick a size or option");
+  }
+
+  @Test
+  void rejectsAProductTheStoreDoesNotHave() {
+    expectShopifyRequest().andRespond(json("""
+        {"data": {"product": null}}
+        """));
+
+    assertResolveRejects("/products/blanket", "points to a product this store doesn't have");
+  }
+
+  @Test
+  void hostWithoutAStorefrontApiIsNotAShopifyStore() {
+    expectShopifyRequest().andRespond(withStatus(HttpStatus.NOT_FOUND));
+
+    assertResolveRejects("/products/blanket?variant=123", "isn't on a Shopify store");
+  }
+
+  @Test
+  void hostAnsweringWithHtmlIsNotAShopifyStore() {
+    expectShopifyRequest().andRespond(withSuccess("<html>Not here</html>", MediaType.TEXT_HTML));
+
+    assertResolveRejects("/products/blanket?variant=123", "isn't on a Shopify store");
+  }
+
+  @Test
+  void rateLimitIsAFetchFailureNotARejection() {
+    expectShopifyRequest().andRespond(withTooManyRequests());
+
+    assertThatThrownBy(() -> priceSource.resolve(link("/products/blanket?variant=123")))
+        .isExactlyInstanceOf(PriceFetchException.class);
+  }
+
+  @Test
+  void timeoutIsAFetchFailureNotARejection() {
+    expectShopifyRequest().andRespond(withException(new SocketTimeoutException("Read timed out")));
+
+    assertThatThrownBy(() -> priceSource.resolve(link("/products/blanket?variant=123")))
+        .isExactlyInstanceOf(PriceFetchException.class);
+  }
+
   @ParameterizedTest
   @ValueSource(strings = {"", "2026-7", "latest", "2026-07/../admin"})
   void rejectsMalformedApiVersionAtStartup(String apiVersion) {
@@ -118,6 +242,16 @@ class ShopifyPriceSourceTest {
 
   private static ResponseCreator json(String body) {
     return withSuccess(body, MediaType.APPLICATION_JSON);
+  }
+
+  private static StoreLink link(String pathAndQuery) {
+    return new StoreLink(URI.create("https://" + STORE + pathAndQuery), STORE);
+  }
+
+  private void assertResolveRejects(String pathAndQuery, String expectedInMessage) {
+    assertThatThrownBy(() -> priceSource.resolve(link(pathAndQuery)))
+        .isInstanceOf(UnsupportedLinkException.class)
+        .hasMessageContaining(expectedInMessage);
   }
 
   private void assertFetchFailsMentioning(String expectedInMessage) {
