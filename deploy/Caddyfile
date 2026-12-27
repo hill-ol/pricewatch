@@ -1,0 +1,7 @@
+# Caddy gets and renews the https certificate for this domain by itself, and redirects http to https.
+{$PRICEWATCH_DOMAIN} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	# Sends X-Forwarded-Proto and X-Forwarded-Host, which the app trusts from this private network.
+	reverse_proxy app:8080
+}

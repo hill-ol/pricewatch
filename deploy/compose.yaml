@@ -1,0 +1,76 @@
+# PriceWatch in production: Caddy (https) in front of the app and Postgres, on one server.
+# Run from this folder, next to a .env made from .env.example:
+#   docker compose up -d
+# Local development uses backend/compose.yaml instead.
+name: pricewatch
+
+x-logging: &logging
+  driver: json-file
+  # Docker keeps logs forever by default, which slowly fills a small server's disk.
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: pricewatch
+      POSTGRES_USER: pricewatch
+      # Postgres only applies this when it creates the volume, so changing it later needs a new volume.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pricewatch-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "pricewatch", "-d", "pricewatch"]
+      interval: 5s
+      retries: 15
+    logging: *logging
+
+  app:
+    image: ghcr.io/hill-ol/pricewatch:${PRICEWATCH_TAG:-main}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/pricewatch
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID in .env}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?set GOOGLE_CLIENT_SECRET in .env}
+      PRICEWATCH_ADMIN_EMAIL: ${PRICEWATCH_ADMIN_EMAIL:?set PRICEWATCH_ADMIN_EMAIL in .env}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      PRICEWATCH_DEMO: ${PRICEWATCH_DEMO:-false}
+    # The JVM sizes its heap from this limit. Without one it takes 75% of the whole server.
+    mem_limit: ${APP_MEMORY:-1g}
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      start_period: 60s
+    logging: *logging
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      PRICEWATCH_DOMAIN: ${PRICEWATCH_DOMAIN:?set PRICEWATCH_DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates live here. Losing them means asking Let's Encrypt again, which is rate limited.
+      - caddy-data:/data
+      - caddy-config:/config
+    logging: *logging
+
+volumes:
+  pricewatch-data:
+  caddy-data:
+  caddy-config:
