@@ -9,7 +9,7 @@ services:
     environment:
       POSTGRES_DB: pricewatch
       POSTGRES_USER: pricewatch
-      POSTGRES_PASSWORD: pricewatch
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pricewatch}
     # Only this computer can connect; Docker picks a free port and Spring Boot finds it.
     ports:
       - "127.0.0.1::5432"
@@ -29,6 +29,7 @@ services:
         condition: service_healthy
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/pricewatch
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-pricewatch}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-not-set}

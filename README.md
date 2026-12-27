@@ -160,7 +160,7 @@ docker compose -f backend/compose.yaml --profile app up --build
 
 Open `http://localhost:8080`: the UI and the API share one port. The Google, mail and demo settings are read from your shell, as in steps 1 and 2. Stop the other backend first, since both use port 8080. It uses the same Postgres and data as the local setup.
 
-To run the image anywhere else, build it with `docker build -t pricewatch .` and set `SPRING_DATASOURCE_URL` (`jdbc:postgresql://host:5432/db`), `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD`, plus the Google and mail settings. Add the server's own `https://<host>/login/oauth2/code/google` to the Google client's redirect URIs. `GET /actuator/health` reports whether the app and its database are up.
+To run the image anywhere else, build it with `docker build -t pricewatch .` and set `SPRING_DATASOURCE_URL` (`jdbc:postgresql://host:5432/db`), `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD`, plus the Google and mail settings. Set `SPRING_PROFILES_ACTIVE=prod` so the session cookie is always `Secure`. Put it behind an https proxy on a private network that sends `X-Forwarded-Proto` and `X-Forwarded-Host` (Caddy does by default), so invite links and Google's redirect use https. Add the server's own `https://<host>/login/oauth2/code/google` to the Google client's redirect URIs. `GET /actuator/health` reports whether the app and its database are up.
 
 ### Configuration
 

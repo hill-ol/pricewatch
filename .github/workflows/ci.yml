@@ -59,7 +59,7 @@ jobs:
       - name: Build and start
         run: docker compose -f backend/compose.yaml --profile app up --build --wait
 
-      - name: Check the page loads, sign-in is wired up and the demo is off
+      - name: Check the page loads, sign-in is wired up, the demo is off and the proxy is trusted
         run: |
           curl -fsS http://localhost:8080/ | grep -q '<div id="root">'
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/items)" = 401
@@ -67,6 +67,10 @@ jobs:
           curl -s -o /dev/null -w '%{redirect_url}' http://localhost:8080/oauth2/authorization/google | grep -q '^https://accounts.google.com/'
           curl -s -o /dev/null -w '%{redirect_url}' http://localhost:8080/invite/made-up | grep -q 'signin=not_invited'
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/demo)" = 404
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/demo)" = 404
+          proxied=$(curl -si -H 'X-Forwarded-Proto: https' -H 'X-Forwarded-Host: pricewatch.example' http://localhost:8080/oauth2/authorization/google)
+          echo "$proxied" | grep -qiE '^location: .*redirect_uri=https(:|%3A)(//|%2F%2F)pricewatch\.example'
+          echo "$proxied" | grep -qiE '^set-cookie: SESSION=.*; Secure'
 
       - name: Show the app's log
         if: failure()
