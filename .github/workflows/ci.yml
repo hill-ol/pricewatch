@@ -5,10 +5,11 @@ on:
     branches: [main]
   pull_request:
 
-# A new push cancels the run still going for the same branch.
+# A new push cancels the run still going for the same branch. Except on main, where a run may be
+# deploying: those queue instead, and a newer push only replaces runs still waiting.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 # Read-only by default. Only the jobs that push the image get to write packages.
 permissions:
@@ -123,3 +124,39 @@ jobs:
 
       # Copies the tag inside the registry, without pulling or rebuilding the image.
       - run: docker buildx imagetools create -t "$IMAGE:main" "$IMAGE:${{ github.sha }}"
+
+  # Skipped until the DEPLOY_HOST repository variable is set, so main stays green before the
+  # server exists.
+  deploy:
+    name: Deploy
+    needs: publish
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_HOST != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: https://${{ vars.DEPLOY_HOST }}
+    # Never two deploys at once, and never cancel one halfway through a restart.
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      # The host key is pinned, so ssh refuses a server that isn't ours.
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Copy the deploy files and switch to this commit
+        env:
+          TARGET: ${{ vars.DEPLOY_USER }}@${{ vars.DEPLOY_HOST }}
+        run: |
+          scp deploy/compose.yaml deploy/Caddyfile deploy/deploy.sh "$TARGET:pricewatch/"
+          ssh "$TARGET" "sh pricewatch/deploy.sh ${{ github.sha }}"

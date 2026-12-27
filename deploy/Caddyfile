@@ -3,5 +3,8 @@
 	encode zstd gzip
 	header Strict-Transport-Security "max-age=31536000"
 	# Sends X-Forwarded-Proto and X-Forwarded-Host, which the app trusts from this private network.
-	reverse_proxy app:8080
+	reverse_proxy app:8080 {
+		# During a deploy the app restarts. Requests wait for it instead of failing.
+		lb_try_duration 60s
+	}
 }
