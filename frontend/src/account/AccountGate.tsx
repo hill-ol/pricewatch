@@ -30,7 +30,7 @@ export default function AccountGate() {
         load()
     }, [load])
 
-    function handleRetry() {
+    function reload() {
         setAccount({ status: 'loading' })
         load()
     }
@@ -47,6 +47,13 @@ export default function AccountGate() {
         case 'signed-in':
             return <App me={account.me} onSignOut={handleSignOut} />
         default:
-            return <SignIn refusal={refusal} unreachable={account.status === 'unreachable'} onRetry={handleRetry} />
+            return (
+                <SignIn
+                    refusal={refusal}
+                    unreachable={account.status === 'unreachable'}
+                    onRetry={reload}
+                    onDemoStarted={reload}
+                />
+            )
     }
 }

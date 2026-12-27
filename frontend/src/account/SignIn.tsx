@@ -1,7 +1,10 @@
+import { useState } from 'react'
+import { describeError, isDemoOn, startDemo } from '../api'
 import { Button, ButtonLink } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { LogoMark } from '../ui/LogoMark'
 import { Notice } from '../ui/Notice'
+import { useLoad } from '../ui/useLoad'
 import './SignIn.css'
 
 // The codes the backend sends in ?signin= (SignInRefusedException.Reason, plus Google's own).
@@ -18,9 +21,26 @@ type Props = {
     refusal: string | null
     unreachable: boolean
     onRetry: () => void
+    onDemoStarted: () => void
 }
 
-export default function SignIn({ refusal, unreachable, onRetry }: Props) {
+export default function SignIn({ refusal, unreachable, onRetry, onDemoStarted }: Props) {
+    const { data: demoOn } = useLoad(isDemoOn, false)
+    const [startingDemo, setStartingDemo] = useState(false)
+    const [demoError, setDemoError] = useState<string | null>(null)
+
+    async function handleTryDemo() {
+        setStartingDemo(true)
+        setDemoError(null)
+        try {
+            await startDemo()
+            onDemoStarted()
+        } catch (err) {
+            setDemoError(describeError(err, "Couldn't start the demo. Try again."))
+            setStartingDemo(false)
+        }
+    }
+
     return (
         <main className="sign-in">
             <Card className="sign-in__card">
@@ -38,6 +58,15 @@ export default function SignIn({ refusal, unreachable, onRetry }: Props) {
                         <ButtonLink href="/oauth2/authorization/google" size="lg">
                             Sign in with Google
                         </ButtonLink>
+                        {demoOn && (
+                            <div className="sign-in__demo">
+                                <p>No invite? Look around a demo account with sample items. It's deleted after a day.</p>
+                                <Button variant="secondary" busy={startingDemo} disabled={startingDemo} onClick={handleTryDemo}>
+                                    Try the demo
+                                </Button>
+                                {demoError && <Notice tone="danger" variant="inline">{demoError}</Notice>}
+                            </div>
+                        )}
                     </>
                 )}
             </Card>

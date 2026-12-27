@@ -31,8 +31,7 @@ public class AccountController {
   }
 
   /**
-   * Where invite links point. Remembers the invite for this browser and starts Google sign-in,
-   * or goes straight back to the page with the reason if the link can't be used.
+   * Where invite links point.
    */
   @GetMapping("/invite/{token}")
   public ResponseEntity<Void> openInvite(@PathVariable String token, HttpSession session) {

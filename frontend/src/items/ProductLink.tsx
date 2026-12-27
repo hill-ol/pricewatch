@@ -1,3 +1,5 @@
+import { use } from 'react'
+import { FeaturesContext } from '../account/features'
 import './ProductLink.css'
 
 type Props = {
@@ -10,6 +12,7 @@ type Props = {
 // Stops click propagation so it can sit inside clickable containers like ItemCard.
 // A soft underline marks it as a link (the typography rules rule out an arrow after links).
 function ProductLink({ url, name, className = '' }: Props) {
+    if (!use(FeaturesContext).storeLinks) return <span className={className}>{name}</span>
     return (
         <a
             className={`product-link ${className}`.trim()}

@@ -59,13 +59,14 @@ jobs:
       - name: Build and start
         run: docker compose -f backend/compose.yaml --profile app up --build --wait
 
-      - name: Check the page loads and sign-in is wired up
+      - name: Check the page loads, sign-in is wired up and the demo is off
         run: |
           curl -fsS http://localhost:8080/ | grep -q '<div id="root">'
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/items)" = 401
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/me)" = 401
           curl -s -o /dev/null -w '%{redirect_url}' http://localhost:8080/oauth2/authorization/google | grep -q '^https://accounts.google.com/'
           curl -s -o /dev/null -w '%{redirect_url}' http://localhost:8080/invite/made-up | grep -q 'signin=not_invited'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/demo)" = 404
 
       - name: Show the app's log
         if: failure()

@@ -57,6 +57,8 @@ export type Me = {
     email: string
     pictureUrl: string | null
     admin: boolean
+    /** A throwaway demo account, deleted a day after it started. */
+    demo: boolean
 }
 
 export type InviteStatus = 'OPEN' | 'USED' | 'EXPIRED'

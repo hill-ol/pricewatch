@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { use, useState } from 'react'
 import type { FormEvent } from 'react'
 import { BellRingingIcon, LinkIcon } from '@phosphor-icons/react'
 import type { NewItem } from '../types'
 import { ApiError, describeError } from '../api'
+import { FeaturesContext } from '../account/features'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { Field } from '../ui/Field'
@@ -54,6 +55,7 @@ function toFieldErrors(fieldErrors: Record<string, string>): FieldErrors {
 }
 
 function AddItemForm({ onAdd }: Props) {
+    const { emailAlerts } = use(FeaturesContext)
     const [form, setForm] = useState(emptyForm)
     const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
     // For problems that aren't about one field, e.g. the server being unreachable.
@@ -131,7 +133,9 @@ function AddItemForm({ onAdd }: Props) {
 
             <Field
                 label="Target price (USD)"
-                hint="We'll email you the moment it hits this price or lower."
+                hint={emailAlerts
+                    ? "We'll email you the moment it hits this price or lower."
+                    : "We'll mark it the moment it hits this price or lower."}
                 required
                 type="number"
                 min="0.01"

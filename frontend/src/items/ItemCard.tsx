@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { use, useCallback, useEffect, useState } from 'react'
 import type { MouseEvent } from 'react'
 import type { WatchedItem } from '../types'
+import { FeaturesContext } from '../account/features'
 import { money, shopDomain } from '../format'
 import { celebrationKey, hasCelebrated, markCelebrated } from './celebrations'
 import { currentPrice, itemStatus, usesCode } from './itemStatus'
@@ -36,6 +37,7 @@ function stop(event: MouseEvent) {
 }
 
 function ItemCard({ item, onOpen, onDelete }: Props) {
+    const { emailAlerts } = use(FeaturesContext)
     const [confirmingRemove, setConfirmingRemove] = useState(false)
     const { lastPrice, targetPrice } = item
     const price = currentPrice(item)
@@ -58,7 +60,10 @@ function ItemCard({ item, onOpen, onDelete }: Props) {
     const endCelebration = useCallback(() => setCelebrating(null), [])
 
     let badgeText = 'First check on its way'
-    if (status === 'at-target') badgeText = item.alerted ? 'Deal alert sent!' : 'At your price (email not sent)'
+    if (status === 'at-target') {
+        if (!emailAlerts) badgeText = 'At your price'
+        else badgeText = item.alerted ? 'Deal alert sent!' : 'At your price (email not sent)'
+    }
     if (status === 'watching' && price !== null) {
         badgeText = `Watching: ${money.format(price - targetPrice)} to go`
     }

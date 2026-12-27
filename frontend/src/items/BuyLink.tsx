@@ -1,4 +1,6 @@
-import { ButtonLink } from '../ui/Button'
+import { use } from 'react'
+import { Button, ButtonLink } from '../ui/Button'
+import { FeaturesContext } from '../account/features'
 
 type Props = {
     url: string
@@ -18,6 +20,14 @@ function discountUrl(productUrl: string, code: string): string {
 // Primary "Purchase" call to action, shown wherever an item has hit its target price.
 // Stops click propagation so it can sit inside clickable containers like ItemCard.
 function BuyLink({ url, code, className }: Props) {
+    const label = code ? `Purchase with ${code}` : 'Purchase'
+    if (!use(FeaturesContext).storeLinks) {
+        return (
+            <Button className={className} disabled title="Store links are off in the demo">
+                {label}
+            </Button>
+        )
+    }
     return (
         <ButtonLink
             className={className}
@@ -26,7 +36,7 @@ function BuyLink({ url, code, className }: Props) {
             rel="noreferrer"
             onClick={(event) => event.stopPropagation()}
         >
-            {code ? `Purchase with ${code}` : 'Purchase'}
+            {label}
         </ButtonLink>
     )
 }

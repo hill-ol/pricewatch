@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { use, useEffect, useRef, useState } from 'react'
 import type { MouseEvent, SyntheticEvent } from 'react'
 import { ArrowDownIcon, ArrowUpIcon, CaretDownIcon, CaretUpIcon, XIcon } from '@phosphor-icons/react'
 import type { PricePoint, WatchedItem } from '../types'
 import { getPriceHistory } from '../api'
+import { FeaturesContext } from '../account/features'
 import { dateTime, money, shopDomain, shortDate } from '../format'
 import { currentPrice, isAtTarget, usesCode } from './itemStatus'
 import BuyLink from './BuyLink'
@@ -23,8 +24,6 @@ const CHANGES_PREVIEW_COUNT = 5
 
 type Props = {
     item: WatchedItem
-    /** Store emails read the admin's Gmail, so only the admin has them. */
-    showStoreEmails: boolean
     onClose: () => void
     onUpdateTarget: (id: number, newTarget: number) => Promise<void>
     onItemChange: (item: WatchedItem) => void
@@ -57,7 +56,8 @@ function StatSkeleton() {
     )
 }
 
-function ItemDetails({ item, showStoreEmails, onClose, onUpdateTarget, onItemChange }: Props) {
+function ItemDetails({ item, onClose, onUpdateTarget, onItemChange }: Props) {
+    const { storeEmails } = use(FeaturesContext)
     const dialogRef = useRef<HTMLDialogElement>(null)
     const [points, setPoints] = useState<PricePoint[] | null>(null)
     const [failed, setFailed] = useState(false)
@@ -255,7 +255,7 @@ function ItemDetails({ item, showStoreEmails, onClose, onUpdateTarget, onItemCha
                     </section>
                 )}
 
-                {showStoreEmails && <StoreEmails item={item} />}
+                {storeEmails && <StoreEmails item={item} />}
 
                 <PromoCodes item={item} onItemChange={onItemChange} />
 

@@ -2,13 +2,14 @@
 
 [![CI](https://github.com/hill-ol/pricewatch/actions/workflows/ci.yml/badge.svg)](https://github.com/hill-ol/pricewatch/actions/workflows/ci.yml)
 
-A self-hosted price tracker for Shopify stores. Paste a product link, name your price, and PriceWatch checks the price on a schedule and emails you when it drops to your target or below. It's invite-only: people sign in with Google, and each person sees and gets alerts for only their own items.
+A self-hosted price tracker for Shopify stores. Paste a product link, name your price, and PriceWatch checks the price on a schedule and emails you when it drops to your target or below. It's invite-only: people sign in with Google, and each person sees and gets alerts for only their own items. Visitors without an invite can try a demo account with sample items.
 
 ![The PriceWatch dashboard: an "Add product" form beside two watched items, one at its target price with a Purchase button, one still $25 above its target](docs/dashboard.jpg)
 
 ## Features
 
 - **Accounts by invite.** Sign in with Google. The admin makes single-use invite links, optionally locked to one email, sees who used each one, and can revoke them. Everyone's items, codes and alerts are their own.
+- **Try the demo.** Visitors without an invite can open a throwaway demo account with sample items, price history and discount codes. Each visitor gets their own, it sends no emails, and it's deleted after a day. It's off unless `PRICEWATCH_DEMO=true`.
 - **Track any Shopify product variant.** Paste a product URL (with `?variant=`) and PriceWatch reads the price from the store's public Storefront GraphQL API. No scraping and no API key.
 - **Scheduled checks with full history.** A new item is checked as soon as it's added, then every 6 hours (configurable), and every result is kept as price history.
 - **One alert per price drop.** You get one email when an item reaches your target, sent to the Google account you signed in with. If the price climbs back above it, the alert re-arms for the next drop; if an email fails, it's retried on the next run.
@@ -48,6 +49,7 @@ React UI ──REST──▶ WatchedItemController ──▶ WatchedItemService 
 
 - **Layers.** The controller only translates HTTP; `WatchedItemService` owns the business rules and transactions; repositories own persistence.
 - **Accounts and access.** Spring Security handles Google sign-in and keeps sessions in Postgres, and requests that change something need a CSRF token. Every item lookup also checks the owner, so someone else's item answers `404` as if it didn't exist. Each person can watch up to 25 items.
+- **Demo accounts.** "Try the demo" makes a real account with its own sample data and signs the browser in to it, so a demo runs the same code as everyone else. The scheduled checks skip demo items and never email a demo, a demo can watch 8 items, and at most 200 run at once. An hourly job deletes demos older than a day and ends their sessions, so no browser stays signed in to a deleted account.
 - **Pluggable sources and channels.** `PriceCheckService` depends only on the `PriceSource` and `Notifier` interfaces, so another store or notification channel (SMS, Slack) needs no change to the scheduling or alert logic.
 - **No lost edits.** A price check and a target change can touch the same item at once. The check fetches the price first and then reloads the item before saving, and JPA optimistic locking (`@Version`) rejects a stale save instead of silently overwriting a newer change. The API answers such a clash with `409 Conflict`.
 - **Schema as code.** Flyway applies versioned SQL migrations at startup, and Hibernate only checks that the entities match them, so the database never changes behind your back.
@@ -116,7 +118,7 @@ This also starts Postgres from [`backend/compose.yaml`](backend/compose.yaml) in
 
 **Running from IntelliJ:** use the *PricewatchApplication* run configuration, not Maven's `spring-boot:run` goal, and set two things under *Run → Edit Configurations*:
 
-- **Environment variables:** `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `PRICEWATCH_ADMIN_EMAIL`, `MAIL_USERNAME` and `MAIL_PASSWORD`. Variables set in a terminal don't reach a run configuration.
+- **Environment variables:** `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `PRICEWATCH_ADMIN_EMAIL`, `MAIL_USERNAME` and `MAIL_PASSWORD`. Variables set in a terminal don't reach a run configuration. Add `PRICEWATCH_DEMO=true` to try the demo.
 - **Working directory:** the `backend` folder (*Modify options → Working directory* if the field is hidden). Otherwise startup fails with `No Docker Compose file found`.
 
 ### 3. Frontend
@@ -144,6 +146,10 @@ Only the admin has store emails, since they use the admin's Gmail. They use the 
 
 To check it works, send the store's address an email containing `Use code <a real code>` from another account. Within 15 minutes the code should appear, and the backend log shows `Email "…" for <store>: 1 new code(s)`.
 
+### 6. Demo mode (optional)
+
+Set `PRICEWATCH_DEMO=true` before starting the backend, and the sign-in page shows **Try the demo**. Each click makes a new demo account with four made-up items, so nothing reaches a real store or inbox. Product and Purchase links are off in a demo, since the sample stores aren't real sites.
+
 ### Running with Docker
 
 To run the same image a server would, with no Java or Node needed:
@@ -152,7 +158,7 @@ To run the same image a server would, with no Java or Node needed:
 docker compose -f backend/compose.yaml --profile app up --build
 ```
 
-Open `http://localhost:8080`: the UI and the API share one port. The Google and mail settings are read from your shell, as in steps 1 and 2. Stop the other backend first, since both use port 8080. It uses the same Postgres and data as the local setup.
+Open `http://localhost:8080`: the UI and the API share one port. The Google, mail and demo settings are read from your shell, as in steps 1 and 2. Stop the other backend first, since both use port 8080. It uses the same Postgres and data as the local setup.
 
 To run the image anywhere else, build it with `docker build -t pricewatch .` and set `SPRING_DATASOURCE_URL` (`jdbc:postgresql://host:5432/db`), `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD`, plus the Google and mail settings. Add the server's own `https://<host>/login/oauth2/code/google` to the Google client's redirect URIs. `GET /actuator/health` reports whether the app and its database are up.
 
@@ -170,22 +176,26 @@ Set these in `backend/src/main/resources/application.properties`, or pass them a
 | `pricewatch.inbox.tag` | `pw` | The tag in store addresses (`you+pw-<store>@gmail.com`) |
 | `pricewatch.inbox.max-per-poll` | `50` | Most emails read per run; the rest wait for the next |
 | `pricewatch.inbox.host` / `port` | `imap.gmail.com` / `993` | The IMAP server to read from |
+| `pricewatch.demo.enabled` | `false` | Shows "Try the demo" on the sign-in page. Set it with `PRICEWATCH_DEMO=true` |
+| `pricewatch.demo.max-active` | `200` | Most demo accounts at once. Past it, starting a demo answers `503` |
 
 ## API
 
-Everything except `/actuator/health` and `/invite/{token}` needs a signed-in session; without one the answer is `401` with a problem body. Requests that change something also need the CSRF token: the backend sets an `XSRF-TOKEN` cookie, and the page sends it back in an `X-XSRF-TOKEN` header.
+Everything except `/actuator/health`, `/invite/{token}` and `/demo` needs a signed-in session. Without one the answer is `401` with a problem body. Requests that change something also need the CSRF token: the backend sets an `XSRF-TOKEN` cookie, and the page sends it back in an `X-XSRF-TOKEN` header.
 
 | Method   | Path          | Description |
 |----------|---------------|-------------|
-| `GET`    | `/me`         | Who's signed in: `{ name, email, pictureUrl, admin }` |
+| `GET`    | `/me`         | Who's signed in: `{ name, email, pictureUrl, admin, demo }` |
 | `GET`    | `/oauth2/authorization/google` | Start Google sign-in (a page link, not an API call) |
 | `GET`    | `/invite/{token}` | Where invite links point: remembers the invite, then starts Google sign-in. A link that can't be used goes back to `/?signin=<reason>` |
 | `POST`   | `/logout`     | Sign out |
+| `GET`    | `/demo`       | `204` when the demo is on, `404` when it's off |
+| `POST`   | `/demo`       | Start a demo: makes a demo account and signs this browser in to it. Answers `503` when too many demos are running |
 | `POST`   | `/invites`    | Admin only. Make a single-use link that lasts 7 days: `{ email? }`; with an email, only that Google account can use it. Returns `{ invite, url }`, the only time the link is shown |
 | `GET`    | `/invites`    | Admin only. Every invite, newest first, with its status (`OPEN`, `USED`, `EXPIRED`) and who used it |
 | `DELETE` | `/invites/{id}` | Admin only. Delete an invite; someone who already used it keeps their account |
 | `GET`    | `/items`      | List watched items, oldest first |
-| `POST`   | `/items`      | Add an item: `{ name, productUrl, storeDomain, variantId, targetPrice }`. Answers `409` past 25 items |
+| `POST`   | `/items`      | Add an item: `{ name, productUrl, storeDomain, variantId, targetPrice }`. Answers `409` past 25 items (8 in a demo) |
 | `PATCH`  | `/items/{id}` | Change the target: `{ targetPrice }`. If the current price is now above it, the alert re-arms |
 | `GET`    | `/items/{id}/history` | Price checks for an item, oldest first: `[{ price, checkedAt }]` |
 | `DELETE` | `/items/{id}` | Stop watching an item (also deletes its price history and codes) |
@@ -208,14 +218,14 @@ Errors use [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details, f
 
 ## Tests
 
-The backend has 147 tests, each at the level that fits what it checks:
+The backend has 158 tests, each at the level that fits what it checks:
 
 | Level | Covers |
 |-------|--------|
 | Unit tests | Alert rules (one email per drop, re-arming, retries), target changes, email content, code extraction, store addresses, reading emails, invite links, turning a Google sign-in into a PriceWatch user |
 | HTTP client tests | Shopify responses and failures against a mock server, plus a real hanging server to prove the timeouts work |
 | MockMvc | Every endpoint's status codes, validation (including the security rules above) and error bodies |
-| Real database (Postgres 17 in Docker, via Testcontainers) | Service queries and delete cascades, that optimistic locking rejects a stale save, who may sign in (admin, invites, refusals), and that the whole app starts on the Flyway schema, keeps sessions in Postgres, and lets in only signed-in requests with a CSRF token |
+| Real database (Postgres 17 in Docker, via Testcontainers) | Service queries and delete cascades, that optimistic locking rejects a stale save, who may sign in (admin, invites, refusals), demo accounts (sample data, cleanup, ending their sessions), and that the whole app starts on the Flyway schema, keeps sessions in Postgres, and lets in only signed-in requests with a CSRF token |
 
 Docker must be running, since the database tests start their own Postgres.
 
@@ -244,7 +254,7 @@ backend/src/main/java/io/github/hillol/pricewatch/
 backend/src/main/resources/db/migration/
                 Flyway SQL migrations (never edit one that has run; add the next version)
 frontend/src/
-  account/      sign-in screen, user menu, invite panel
+  account/      sign-in screen, user menu, invite panel, what each account can use
   ui/           design tokens and the component library
   items/        item card, details view, price chart, target editor
   components/   page header and the add-item form

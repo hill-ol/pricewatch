@@ -70,8 +70,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   }
 
   /**
-   * A price check saved the same item between our load and our save. Tell the client to
-   * retry rather than returning a 500 or overwriting the newer data.
+   * A price check saved the same item between our load and our save.
    */
   @ExceptionHandler(OptimisticLockingFailureException.class)
   public ProblemDetail handleConcurrentUpdate() {

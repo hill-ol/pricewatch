@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Me, NewItem, WatchedItem } from './types'
 import { ApiError, createItem, deleteItem, describeError, getItems, updateTargetPrice } from './api'
+import { FeaturesContext, featuresFor } from './account/features'
 import InvitePanel from './account/InvitePanel'
 import Header from './components/Header'
 import AddItemForm from './components/AddItemForm'
@@ -116,8 +117,16 @@ function App({ me, onSignOut }: Props) {
   }
 
   return (
-      <>
+      <FeaturesContext value={featuresFor(me)}>
         <Header me={me} onSignOut={onSignOut} monitoredCount={items.length} triggeredCount={triggeredCount} loading={status === 'loading'} />
+        {me.demo && (
+            <div className="demo-banner">
+              <Notice tone="accent">
+                You're in a demo with sample items. Store links are off, no emails are sent, and the
+                account is deleted a day after it started.
+              </Notice>
+            </div>
+        )}
         <div className="layout">
           <div className="layout__side">
             <AddItemForm onAdd={handleAdd} />
@@ -134,13 +143,12 @@ function App({ me, onSignOut }: Props) {
             <ItemDetails
                 key={selectedItem.id}
                 item={selectedItem}
-                showStoreEmails={me.admin}
                 onClose={() => setSelectedId(null)}
                 onUpdateTarget={handleUpdateTarget}
                 onItemChange={handleItemChange}
             />
         )}
-      </>
+      </FeaturesContext>
   )
 }
 

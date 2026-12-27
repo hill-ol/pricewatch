@@ -69,3 +69,16 @@
 .empty-state__retry {
     margin-top: 12px;
 }
+
+.demo-banner {
+    max-width: 1200px;
+    margin: 0 auto 24px;
+    padding: 0 40px;
+}
+
+@media (max-width: 600px) {
+    .demo-banner {
+        margin-bottom: 16px;
+        padding: 0 16px;
+    }
+}
