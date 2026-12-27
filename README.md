@@ -4,6 +4,8 @@
 
 A self-hosted price tracker for Shopify stores. Paste a product link, name your price, and PriceWatch checks the price on a schedule and emails you when it drops to your target or below. It's invite-only: people sign in with Google, and each person sees and gets alerts for only their own items. Visitors without an invite can try a demo account with sample items.
 
+**Live demo:** [pricewatch.oliviahill.dev](https://pricewatch.oliviahill.dev). Click **Try the demo** to get a throwaway account with sample items, no sign-in needed.
+
 ![The PriceWatch dashboard: an "Add product" form beside two watched items, one at its target price with a Purchase button, one still $25 above its target](docs/dashboard.jpg)
 
 ## Features
@@ -30,8 +32,9 @@ A self-hosted price tracker for Shopify stores. Paste a product link, name your 
 | Database | PostgreSQL 17, schema managed by Flyway migrations |
 | Frontend | React 19, TypeScript, Vite, Phosphor Icons |
 | External | Shopify Storefront GraphQL API, Google sign-in (OpenID Connect), Gmail (SMTP for alerts, IMAP for store emails) |
-| Packaging | Docker: one image serves the API and the built frontend |
-| CI       | GitHub Actions: backend tests on a real Postgres (Testcontainers), frontend lint and build, Docker image build and health check |
+| Packaging | Docker: one image serves the API and the built frontend, published to GitHub Container Registry |
+| Hosting  | One AWS Lightsail server running Docker Compose: Caddy for automatic https, the app, Postgres and nightly backups |
+| CI/CD    | GitHub Actions: backend tests on a real Postgres (Testcontainers), frontend lint and build, Docker image build and health check, then a deploy over SSH on every push to main |
 
 ## How it works
 
@@ -160,7 +163,7 @@ docker compose -f backend/compose.yaml --profile app up --build
 
 Open `http://localhost:8080`: the UI and the API share one port. The Google, mail and demo settings are read from your shell, as in steps 1 and 2. Stop the other backend first, since both use port 8080. It uses the same Postgres and data as the local setup.
 
-To run the image anywhere else, build it with `docker build -t pricewatch .` and set `SPRING_DATASOURCE_URL` (`jdbc:postgresql://host:5432/db`), `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD`, plus the Google and mail settings. Set `SPRING_PROFILES_ACTIVE=prod` so the session cookie is always `Secure`. Put it behind an https proxy on a private network that sends `X-Forwarded-Proto` and `X-Forwarded-Host` (Caddy does by default), so invite links and Google's redirect use https. Add the server's own `https://<host>/login/oauth2/code/google` to the Google client's redirect URIs. `GET /actuator/health` reports whether the app and its database are up.
+To run the image anywhere else, build it with `docker build -t pricewatch .` and set `SPRING_DATASOURCE_URL` (`jdbc:postgresql://host:5432/db`), `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD`, plus the Google and mail settings. Set `SPRING_PROFILES_ACTIVE=prod` so the session cookie is always `Secure`. Put it behind an https proxy on a private network that sends `X-Forwarded-Proto` and `X-Forwarded-Host` (Caddy does by default), so invite links and Google's redirect use https. Add the server's own `https://<host>/login/oauth2/code/google` to the Google client's redirect URIs. `GET /actuator/health` reports whether the app and its database are up. The live site's setup is in [Deployment](#deployment).
 
 ### Configuration
 
@@ -178,6 +181,66 @@ Set these in `backend/src/main/resources/application.properties`, or pass them a
 | `pricewatch.inbox.host` / `port` | `imap.gmail.com` / `993` | The IMAP server to read from |
 | `pricewatch.demo.enabled` | `false` | Shows "Try the demo" on the sign-in page. Set it with `PRICEWATCH_DEMO=true` |
 | `pricewatch.demo.max-active` | `200` | Most demo accounts at once. Past it, starting a demo answers `503` |
+
+## Deployment
+
+The live site runs on one small server: `deploy/compose.yaml` starts Caddy (https), the app, Postgres and a backup service. Only Caddy is reachable from the internet.
+
+Every push to `main` deploys itself once CI passes:
+
+1. CI tests the backend and frontend, builds the image and checks it starts healthy.
+2. The image is pushed to `ghcr.io/hill-ol/pricewatch`, tagged with the commit. Once every job has passed, it's also tagged `main`.
+3. The deploy job copies `deploy/` to the server over SSH and runs `deploy.sh <commit>`. It pulls that image and restarts the app. If the new version doesn't turn healthy, it puts the previous one back and fails the job.
+
+It runs as exactly one instance on purpose: the scheduled price checks, inbox polling and demo cleanup would run twice with two.
+
+| File in `deploy/` | What it does |
+|-------------------|--------------|
+| `compose.yaml` | The production services, with memory limits, capped logs and automatic restarts |
+| `Caddyfile` | https for the domain, http to https redirect, holds requests during a restart |
+| `.env.example` | Every setting the server needs. The real `.env` lives only on the server |
+| `deploy.sh` | Switches to an image tag, rolls back if it's unhealthy, prunes old images |
+| `backup.sh` | One database backup. The backup service runs it at 03:00 UTC and keeps the newest 7 |
+| `restore.sh` | Restores a backup in a single transaction, so a failed restore changes nothing |
+| `setup-server.sh` | Prepares a fresh Ubuntu server: Docker, swap, the `deploy` user |
+
+### Setting up a server
+
+1. Create an Ubuntu 24.04 server with at least 2 GB of memory and a static IPv4 address. Open TCP 22, 80 and 443 (and UDP 443 for HTTP/3), and turn on automatic snapshots if the host offers them.
+2. Point an A record for the domain at the server.
+3. Make a deploy key on your computer: `ssh-keygen -t ed25519 -C pricewatch-deploy -f ~/.ssh/pricewatch_deploy`.
+4. On the server, download `deploy/setup-server.sh` and run `sudo sh setup-server.sh <domain> "<contents of pricewatch_deploy.pub>"`. It prints the line for `DEPLOY_KNOWN_HOSTS`.
+5. Create `/home/deploy/pricewatch/.env` from `deploy/.env.example`, owned by `deploy` with mode 600. `POSTGRES_PASSWORD` is used only when the database is first created.
+6. In Google Cloud, add `https://<domain>/login/oauth2/code/google` to the OAuth client's redirect URIs, and publish the consent screen (or list invitees as test users).
+7. In GitHub, create an environment `production` limited to the `main` branch, with secrets `DEPLOY_SSH_KEY` (the private key) and `DEPLOY_KNOWN_HOSTS`. Then add repository variables `DEPLOY_USER=deploy` and, last, `DEPLOY_HOST=<domain>`. The deploy job is skipped until `DEPLOY_HOST` is set.
+8. Re-run CI on `main`.
+
+### Day to day
+
+Open a terminal on the server, run `sudo -iu deploy` and `cd pricewatch`, then:
+
+| To | Run |
+|----|-----|
+| See what's running | `docker compose ps` |
+| Follow the app's log | `docker compose logs -f app` |
+| Roll back | `sh deploy.sh <older commit sha>`, or re-run the Deploy job of an older CI run. The next push to `main` deploys the latest again |
+| Back up right now | `docker compose exec backup sh /backup.sh` |
+| List backups | `docker compose exec backup ls -l /backups` |
+| Restore one | `sh restore.sh <backup file name>` |
+| Copy one out of the container | `docker compose cp backup:/backups/<file> .` |
+| Change a setting | Edit `.env`, then `docker compose up -d` |
+
+### Taking it down
+
+The server is billed even while stopped, so to stop paying:
+
+1. Optionally keep a copy of the latest backup, to bring the data back later with `restore.sh`.
+2. Delete the server, its snapshots and its static IP (a static IP that isn't attached is billed).
+3. Delete the DNS record, or let the domain lapse.
+4. Delete the `DEPLOY_HOST` repository variable. Deploys are skipped again and `main` stays green.
+5. Delete the production OAuth client in Google Cloud.
+
+To bring it back, follow [Setting up a server](#setting-up-a-server) again.
 
 ## API
 
@@ -260,6 +323,9 @@ frontend/src/
   components/   page header and the add-item form
   api.ts        every call to the backend, with typed errors
 Dockerfile      builds the frontend and backend into one image
+deploy/         production compose file, Caddy config and the deploy, backup and server setup scripts
+.github/workflows/ci.yml
+                tests, image build and push, and the deploy to the server
 ```
 
 ## Known limitations
@@ -267,3 +333,5 @@ Dockerfile      builds the frontend and backend into one image
 - **Alerts come from one Gmail account:** every alert is sent from `MAIL_USERNAME` to each person's Google email, so they see that address, and Gmail caps sending at about 500 a day.
 - **Admin access is set at sign-in:** after changing `PRICEWATCH_ADMIN_EMAIL`, people already signed in keep their old access until they sign out or their 14-day session ends.
 - **Store emails need Gmail:** addresses use Gmail's `+` addressing. Mail that lands in Spam isn't read, only To and Cc are matched, and codes shown only in an image can't be found.
+- **Deploys restart the app:** with one instance, each deploy has a gap of about 30 to 60 seconds while the app starts. Caddy holds requests during it, so pages load slowly rather than fail.
+- **Backups share the server's disk:** the nightly dumps protect against bad data or a broken migration, not against losing the server. The server's automatic snapshots cover that.
