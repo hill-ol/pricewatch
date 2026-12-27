@@ -10,6 +10,13 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Read-only by default. Only the jobs that push the image get to write packages.
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
 jobs:
   backend:
     name: Backend tests
@@ -52,8 +59,17 @@ jobs:
     name: Docker image
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check the production compose file
+        run: |
+          printf '%s\n' PRICEWATCH_DOMAIN=example.com POSTGRES_PASSWORD=x GOOGLE_CLIENT_ID=x \
+            GOOGLE_CLIENT_SECRET=x PRICEWATCH_ADMIN_EMAIL=x > ci.env
+          docker compose -f deploy/compose.yaml --env-file ci.env config -q
 
       # Builds the image and starts it with Postgres; --wait fails the job if the app never turns healthy.
       - name: Build and start
@@ -71,6 +87,39 @@ jobs:
           echo "$proxied" | grep -qiE '^location: .*redirect_uri=https(:|%3A)(//|%2F%2F)pricewatch\.example'
           echo "$proxied" | grep -qiE '^set-cookie: SESSION=.*; Secure'
 
+      # Pushes the image the checks above just ran. Only pushes to main publish, never pull requests.
+      - name: Log in to GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push the image, tagged with the commit
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          docker tag pricewatch-app "$IMAGE:${{ github.sha }}"
+          docker push "$IMAGE:${{ github.sha }}"
+
       - name: Show the app's log
         if: failure()
         run: docker compose -f backend/compose.yaml --profile app logs app
+
+  # :main is what the server runs. It only moves once every job has passed for this commit.
+  publish:
+    name: Publish as main
+    needs: [backend, frontend, docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    steps:
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Copies the tag inside the registry, without pulling or rebuilding the image.
+      - run: docker buildx imagetools create -t "$IMAGE:main" "$IMAGE:${{ github.sha }}"
