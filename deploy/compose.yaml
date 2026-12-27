@@ -28,6 +28,29 @@ services:
       retries: 15
     logging: *logging
 
+  # Dumps the database every night at 03:00 UTC into ./backups and keeps the last 7.
+  backup:
+    image: postgres:17
+    restart: unless-stopped
+    init: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: pricewatch
+      PGDATABASE: pricewatch
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - ./backups:/backups
+    # Sleeps until the next 03:00 UTC, then backs up. Compose turns $$ into $.
+    entrypoint:
+      - sh
+      - -c
+      - while true; do sleep $$(( (86400 + 3*3600 - $$(date +%s) % 86400) % 86400 )); sh /backup.sh; done
+    logging: *logging
+
   app:
     image: ghcr.io/hill-ol/pricewatch:${PRICEWATCH_TAG:-main}
     restart: unless-stopped

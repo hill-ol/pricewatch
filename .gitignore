@@ -9,3 +9,6 @@ Thumbs.db
 
 # Local secrets (see backend/.env.example)
 .env
+
+# Database dumps, if the production stack is ever run from deploy/
+deploy/backups/

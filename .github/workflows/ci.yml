@@ -158,5 +158,5 @@ jobs:
         env:
           TARGET: ${{ vars.DEPLOY_USER }}@${{ vars.DEPLOY_HOST }}
         run: |
-          scp deploy/compose.yaml deploy/Caddyfile deploy/deploy.sh "$TARGET:pricewatch/"
+          scp deploy/compose.yaml deploy/Caddyfile deploy/deploy.sh deploy/backup.sh deploy/restore.sh "$TARGET:pricewatch/"
           ssh "$TARGET" "sh pricewatch/deploy.sh ${{ github.sha }}"
