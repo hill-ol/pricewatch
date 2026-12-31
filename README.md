@@ -172,9 +172,9 @@ Set these in `backend/src/main/resources/application.properties`, or pass them a
 | Setting | Default | What it does |
 |---------|---------|--------------|
 | `pricewatch.check-interval` | `PT6H` | How often prices are checked (ISO-8601 duration, e.g. `PT5M` while testing) |
-| `pricewatch.shopify.api-version` | `2026-07` | Shopify Storefront API version; Shopify retires each version after about a year |
-| `pricewatch.shopify.connect-timeout` | `5s` | How long to wait to connect to a store |
-| `pricewatch.shopify.read-timeout` | `10s` | How long to wait for a store's response |
+| `pricewatch.shopify.api-version` | `2026-07` | Shopify Storefront API version. Shopify retires each version after about a year |
+| `pricewatch.stores.connect-timeout` | `5s` | How long to wait to connect to a store |
+| `pricewatch.stores.read-timeout` | `10s` | How long to wait for a store's response |
 | `pricewatch.inbox.poll-interval` | `PT15M` | How often store emails are read |
 | `pricewatch.inbox.tag` | `pw` | The tag in store addresses (`you+pw-<store>@gmail.com`) |
 | `pricewatch.inbox.max-per-poll` | `50` | Most emails read per run; the rest wait for the next |
@@ -281,7 +281,7 @@ Errors use [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details, f
 
 ## Tests
 
-The backend has 182 tests, each at the level that fits what it checks:
+The backend has 188 tests, each at the level that fits what it checks:
 
 | Level | Covers |
 |-------|--------|
