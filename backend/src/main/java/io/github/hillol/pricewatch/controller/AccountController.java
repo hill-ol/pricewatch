@@ -3,7 +3,7 @@ package io.github.hillol.pricewatch.controller;
 import io.github.hillol.pricewatch.security.PendingInvite;
 import io.github.hillol.pricewatch.security.SignInPages;
 import io.github.hillol.pricewatch.security.SignedInUser;
-import io.github.hillol.pricewatch.service.AccountService;
+import io.github.hillol.pricewatch.service.account.AccountService;
 import jakarta.servlet.http.HttpSession;
 import java.net.URI;
 import org.springframework.http.HttpStatus;

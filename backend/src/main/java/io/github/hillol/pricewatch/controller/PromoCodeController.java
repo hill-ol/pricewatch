@@ -5,7 +5,7 @@ import io.github.hillol.pricewatch.model.PromoCodeSource;
 import io.github.hillol.pricewatch.model.PromoCodeStatus;
 import io.github.hillol.pricewatch.model.WatchedItem;
 import io.github.hillol.pricewatch.security.SignedInUser;
-import io.github.hillol.pricewatch.service.PromoCodeService;
+import io.github.hillol.pricewatch.service.codes.PromoCodeService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;

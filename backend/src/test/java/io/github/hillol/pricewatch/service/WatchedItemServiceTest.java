@@ -11,6 +11,7 @@ import io.github.hillol.pricewatch.model.WatchedItem;
 import io.github.hillol.pricewatch.repository.AppUserRepository;
 import io.github.hillol.pricewatch.repository.PriceCheckRepository;
 import io.github.hillol.pricewatch.repository.WatchedItemRepository;
+import io.github.hillol.pricewatch.service.store.ResolvedProduct;
 import java.math.BigDecimal;
 import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
@@ -154,7 +155,7 @@ class WatchedItemServiceTest {
   @Test
   void aDemoCanWatchFewerItems() {
     long demo = users.save(new AppUser(
-        AppUser.DEMO_PROVIDER, "demo", DemoService.EMAIL, "Demo visitor", null, Instant.now())).getId();
+        AppUser.DEMO_PROVIDER, "demo", "demo@example.com", "Demo visitor", null, Instant.now())).getId();
     for (int i = 0; i < WatchedItemService.MAX_ITEMS_PER_DEMO; i++) {
       createBlanket(demo, "Item " + i, "100.00");
     }

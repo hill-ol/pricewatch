@@ -11,10 +11,10 @@ import static org.mockito.Mockito.when;
 
 import io.github.hillol.pricewatch.TestUsers;
 import io.github.hillol.pricewatch.model.AppUser;
-import io.github.hillol.pricewatch.service.AccountService;
-import io.github.hillol.pricewatch.service.AccountService.Profile;
-import io.github.hillol.pricewatch.service.SignInRefusedException;
-import io.github.hillol.pricewatch.service.SignInRefusedException.Reason;
+import io.github.hillol.pricewatch.service.account.AccountService.Profile;
+import io.github.hillol.pricewatch.service.account.AccountService;
+import io.github.hillol.pricewatch.service.account.SignInRefusedException.Reason;
+import io.github.hillol.pricewatch.service.account.SignInRefusedException;
 import java.time.Instant;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

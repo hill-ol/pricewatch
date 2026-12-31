@@ -1,10 +1,10 @@
 package io.github.hillol.pricewatch.security;
 
 import io.github.hillol.pricewatch.model.AppUser;
-import io.github.hillol.pricewatch.service.AccountService;
-import io.github.hillol.pricewatch.service.AccountService.Profile;
-import io.github.hillol.pricewatch.service.SignInRefusedException;
-import io.github.hillol.pricewatch.service.SignInRefusedException.Reason;
+import io.github.hillol.pricewatch.service.account.AccountService.Profile;
+import io.github.hillol.pricewatch.service.account.AccountService;
+import io.github.hillol.pricewatch.service.account.SignInRefusedException.Reason;
+import io.github.hillol.pricewatch.service.account.SignInRefusedException;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;

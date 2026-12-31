@@ -1,6 +1,6 @@
 package io.github.hillol.pricewatch.security;
 
-import io.github.hillol.pricewatch.service.DemoService;
+import io.github.hillol.pricewatch.service.account.DemoService;
 import java.time.Instant;
 import java.util.List;
 import org.slf4j.Logger;

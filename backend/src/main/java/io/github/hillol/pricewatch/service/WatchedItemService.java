@@ -7,6 +7,7 @@ import io.github.hillol.pricewatch.repository.AppUserRepository;
 import io.github.hillol.pricewatch.repository.PriceCheckRepository;
 import io.github.hillol.pricewatch.repository.PromoCodeRepository;
 import io.github.hillol.pricewatch.repository.WatchedItemRepository;
+import io.github.hillol.pricewatch.service.store.ResolvedProduct;
 import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.data.domain.Sort;

@@ -1,8 +1,8 @@
 package io.github.hillol.pricewatch.controller;
 
 import io.github.hillol.pricewatch.security.SignedInUser;
-import io.github.hillol.pricewatch.service.InboxService;
-import io.github.hillol.pricewatch.service.StoreEmail;
+import io.github.hillol.pricewatch.service.mail.InboxService;
+import io.github.hillol.pricewatch.service.mail.StoreEmail;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;

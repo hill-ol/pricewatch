@@ -1,7 +1,7 @@
 package io.github.hillol.pricewatch.controller;
 
 import io.github.hillol.pricewatch.security.DemoSignIn;
-import io.github.hillol.pricewatch.service.DemoService;
+import io.github.hillol.pricewatch.service.account.DemoService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.time.Instant;

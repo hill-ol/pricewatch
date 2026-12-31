@@ -2,7 +2,7 @@ package io.github.hillol.pricewatch.controller;
 
 import io.github.hillol.pricewatch.model.Invite;
 import io.github.hillol.pricewatch.security.SignedInUser;
-import io.github.hillol.pricewatch.service.InviteService;
+import io.github.hillol.pricewatch.service.account.InviteService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Size;

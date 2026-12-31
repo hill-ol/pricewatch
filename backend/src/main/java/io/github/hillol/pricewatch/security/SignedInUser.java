@@ -1,7 +1,7 @@
 package io.github.hillol.pricewatch.security;
 
 import io.github.hillol.pricewatch.model.AppUser;
-import io.github.hillol.pricewatch.service.DemoService;
+import io.github.hillol.pricewatch.service.account.DemoService;
 import java.io.Serial;
 import java.time.Instant;
 import java.util.Map;
