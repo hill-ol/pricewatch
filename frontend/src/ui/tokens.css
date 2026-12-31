@@ -1,70 +1,51 @@
-/*
- * Design tokens: the single source of truth for PriceWatch's colors, shapes, depth and motion.
- * Components use these variables instead of raw values, so a change here applies everywhere.
- * Names describe the job ("accent", "danger", "status-watching"), not the color itself.
- */
 :root {
-    /* --- Typography ---
-     * Two families only, self-hosted (see main.tsx). Bodoni Moda is for display text at 32px+;
-     * below that its thin strokes break up, so smaller headings use Public Sans at a heavier weight.
-     * Generic serif/sans-serif are the only fallbacks allowed.
-     */
+    /* --- Typography --- */
     --font-heading: 'Bodoni Moda Variable', serif;
     --font-body: 'Public Sans Variable', sans-serif;
 
-    --font-size-display: 40px;          /* page title; must stay >= 32px */
+    --font-size-display: 40px;
     --font-weight-display: 500;
     --letter-spacing-display: -0.01em;
 
-    /* The front page masthead: Bodoni at poster size, set tight like a newspaper nameplate. */
     --font-size-masthead: clamp(64px, 11vw, 152px);
     --line-height-masthead: 0.88;
     --letter-spacing-masthead: -0.025em;
 
-    --font-weight-heading: 600;         /* headings set in the body family */
+    --font-weight-heading: 600;
     --font-size-body: 17px;
     --font-weight-body: 400;
     --line-height-body: 1.5;
-    --measure: 75ch;                    /* max line length for running text */
-    /* Tabular figures (body rule) leave gaps around narrow digits like "1" at large sizes; this pulls
-       big prices (20px and up) back together while keeping the digits equal-width. */
+    --measure: 75ch;
     --letter-spacing-numerals: -0.035em;
 
-    /* --- Palette: ink on white paper ---
-     * White paper, ink text and grey for everything secondary. Rust has one job: an item at or under
-     * its target. Nothing else uses it, so it always means "deal".
-     * Errors use crimson (darker and cooler than the accent) so they never read as a deal.
-     * Every text pair here meets WCAG AA contrast (4.5:1, or 3:1 for large text and non-text marks).
-     */
-
-    /* Deal accent (rust) */
+    /* Deal accent */
     --color-accent: #b84a30;
     --color-accent-hover: #9a3b25;
-    --color-accent-text: #963923;      /* accent-colored text on white */
+    --color-accent-text: #963923;
     --color-accent-soft: #f6e3dc;
     --color-accent-tint: #faeee9;
     --color-accent-border: #e8c1b4;
     --color-accent-border-soft: #efd3c9;
+    --color-deal-fill: var(--color-accent);
 
-    /* Was a second hue (deep blue) for at-target items. Deals now have one color. */
     --color-highlight: var(--color-accent);
     --color-icon-decorative: #9a9ea8;
 
     /* --- Text --- */
-    --color-text: #16181d;             /* ink */
+    --color-text: #16181d;
     --color-text-muted: #5d6270;
 
     /* --- Surfaces --- */
-    --color-surface: #ffffff;          /* cards, dialogs, inputs */
-    --color-background: #ffffff;       /* page: white paper */
-    --color-background-shade: #f6f6f3; /* hover rows, quiet fills */
-    --color-border: #dcdcd6;           /* hairline rules */
-    --color-rule-strong: var(--color-text);  /* masthead and section rules */
+    --color-surface: #ffffff;
+    --color-background: #ffffff;
+    --color-background-shade: #f6f6f3;
+    --color-border: #dcdcd6;
+    --color-rule-strong: var(--color-text);
     --color-chip-background: #f4f4f1;
     --color-chip-border: #dcdcd6;
-    --color-overlay: rgba(22, 24, 29, 0.45);  /* behind modal dialogs */
+    --color-overlay: rgba(22, 24, 29, 0.45);
 
-    /* --- Status: neutral greys, so only a deal carries color --- */
+    /* --- Statusr --- */
     --color-status-pending-bg: #eeeeea;
     --color-status-pending-text: #5d6270;
     --color-status-watching-bg: #eeeeea;
@@ -72,22 +53,19 @@
     --color-status-info-tint: #f6f6f3;
 
     /* --- Feedback --- */
-    --color-danger-text: #a3202d;      /* crimson */
-    --color-danger-soft: #f9e3e4;      /* tinted fill behind error messages */
+    --color-danger-text: #a3202d;
+    --color-danger-soft: #f9e3e4;
     --color-danger-border: #cf5d67;
 
     /* --- Loading skeletons --- */
-    --color-skeleton: #ecece8;         /* placeholder blocks */
-    --color-skeleton-shine: #f6f6f3;   /* the highlight that sweeps across them */
+    --color-skeleton: #ecece8;
+    --color-skeleton-shine: #f6f6f3;
 
-    /* --- Corner radius: three steps ---
-     * Small for chips and inputs, medium for buttons and panels, large for dialogs.
-     */
+    /* --- Corner radius */
     --radius-small: 4px;
     --radius-medium: 8px;
     --radius-large: 12px;
     --radius-pill: 999px;
-    /* The older seven-step names, kept until the components using them are rebuilt. */
     --radius-xs: var(--radius-small);
     --radius-sm: var(--radius-small);
     --radius-md: var(--radius-medium);
@@ -100,13 +78,12 @@
     --shadow-card-hover: 0 6px 18px rgba(22, 24, 29, 0.08);
     --shadow-popover: 0 4px 12px rgba(22, 24, 29, 0.08);
     --shadow-dialog: 0 24px 48px rgba(22, 24, 29, 0.18);
-    /* Translucent accent, visible on white and on the grey fills. */
     --focus-ring: 0 0 0 3px rgba(184, 74, 48, 0.35);
 
     /* --- Motion --- */
     --duration-fast: 0.15s;
-    --duration-enter: 220ms;           /* things appearing, e.g. a dialog opening */
-    --duration-exit: 160ms;            /* things leaving: quicker, so closing never feels sluggish */
-    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);   /* decelerate into place */
-    --ease-in: cubic-bezier(0.4, 0, 1, 1);        /* accelerate away */
+    --duration-enter: 220ms;
+    --duration-exit: 160ms;
+    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);
 }

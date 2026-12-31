@@ -2,7 +2,7 @@ import { use, useEffect, useRef, useState } from 'react'
 import type { MouseEvent, SyntheticEvent } from 'react'
 import { ArrowDownIcon, ArrowUpIcon, CaretDownIcon, CaretUpIcon, XIcon } from '@phosphor-icons/react'
 import type { PricePoint, WatchedItem } from '../types'
-import { getPriceHistory } from '../api'
+import { describeError, getPriceHistory } from '../api'
 import { FeaturesContext } from '../account/features'
 import { dateTime, money, shopDomain, shortDate } from '../format'
 import { currentPrice, isAtTarget, usesCode } from './itemStatus'
@@ -11,6 +11,7 @@ import { Button } from '../ui/Button'
 import { Collapse } from '../ui/Collapse'
 import { Card } from '../ui/Card'
 import { IconButton } from '../ui/IconButton'
+import { Notice } from '../ui/Notice'
 import { Skeleton } from '../ui/Skeleton'
 import { EXIT_DURATION_MS, prefersReducedMotion } from '../ui/motion'
 import PriceChart from './PriceChart'
@@ -28,6 +29,7 @@ type Props = {
     onClose: () => void
     onUpdateTarget: (id: number, newTarget: number) => Promise<void>
     onItemChange: (item: WatchedItem) => void
+    onRemove: (id: number) => Promise<void>
 }
 
 type PriceChange = {
@@ -57,12 +59,26 @@ function StatSkeleton() {
     )
 }
 
-function ItemDetails({ item, onClose, onUpdateTarget, onItemChange }: Props) {
+function ItemDetails({ item, onClose, onUpdateTarget, onItemChange, onRemove }: Props) {
     const { storeEmails } = use(FeaturesContext)
     const dialogRef = useRef<HTMLDialogElement>(null)
     const [points, setPoints] = useState<PricePoint[] | null>(null)
     const [failed, setFailed] = useState(false)
     const [showAllChanges, setShowAllChanges] = useState(false)
+    const [confirmingRemove, setConfirmingRemove] = useState(false)
+    const [removing, setRemoving] = useState(false)
+    const [removeError, setRemoveError] = useState<string | null>(null)
+
+    async function remove() {
+        setRemoving(true)
+        setRemoveError(null)
+        try {
+            await onRemove(item.id)
+        } catch (err) {
+            setRemoveError(describeError(err, 'Could not remove this item. Try again.'))
+            setRemoving(false)
+        }
+    }
 
     useEffect(() => {
         const dialog = dialogRef.current
@@ -260,11 +276,40 @@ function ItemDetails({ item, onClose, onUpdateTarget, onItemChange }: Props) {
 
                 {supportsCodes(item) && <PromoCodes item={item} onItemChange={onItemChange} />}
 
-                {isAtTarget(item) && (
-                    <footer className="details__footer">
+                <footer className="details__footer">
+                    {confirmingRemove ? (
+                        <Notice
+                            tone="accent"
+                            role="alertdialog"
+                            aria-label={`Confirm removing ${item.name}`}
+                            className="details__confirm"
+                            actions={
+                                <>
+                                    <Button variant="secondary" size="sm" onClick={() => setConfirmingRemove(false)} autoFocus>
+                                        Cancel
+                                    </Button>
+                                    <Button size="sm" busy={removing} onClick={remove}>
+                                        Remove
+                                    </Button>
+                                </>
+                            }
+                        >
+                            Remove this item? Its price history will be deleted too.
+                        </Notice>
+                    ) : (
+                        <Button variant="subtle" onClick={() => setConfirmingRemove(true)}>
+                            Remove from watchlist
+                        </Button>
+                    )}
+                    {isAtTarget(item) && (
                         <BuyLink url={item.productUrl} code={usesCode(item) ? item.bestCode : null} />
-                    </footer>
-                )}
+                    )}
+                    {removeError && (
+                        <Notice tone="danger" variant="inline" className="details__confirm">
+                            {removeError}
+                        </Notice>
+                    )}
+                </footer>
             </div>
         </dialog>
     )

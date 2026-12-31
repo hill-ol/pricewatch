@@ -23,6 +23,13 @@ export const dateTime = new Intl.DateTimeFormat('en-US', {
     minute: '2-digit',
 })
 
+export const longDate = new Intl.DateTimeFormat('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+})
+
 /** "https://www.lolablankets.com/x" gives "lolablankets.com"; null if it isn't a URL. */
 export function host(url: string): string | null {
     try {

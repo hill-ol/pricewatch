@@ -1,73 +1,35 @@
-.layout {
+.page {
     display: grid;
-    grid-template-columns: 340px 1fr;
-    gap: 24px;
-    align-items: start;
+    gap: 32px;
     max-width: 1200px;
     margin: 0 auto;
-    padding: 0 40px 40px;
+    padding: 0 40px 48px;
 }
 
-.layout__side {
+.front {
     display: grid;
-    /* Like .layout below: lets one-line text inside cut off instead of widening the column. */
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    gap: 40px;
+    align-items: start;
 }
 
-.items {
+.front__message {
     display: grid;
-    gap: 16px;
+    gap: 8px;
+    justify-items: start;
+    grid-column: 1 / -1;
+    padding-top: 14px;
+    border-top: 2px solid var(--color-rule-strong);
 }
 
-@media (max-width: 900px) {
-    .layout {
-        /* minmax(0, 1fr), not 1fr: a plain 1fr column won't shrink below its content's natural
-           width, so a long line inside a card would push the page wider than the screen. */
-        grid-template-columns: minmax(0, 1fr);
-    }
-}
-
-/* Phones: 16px side margins instead of 40px. */
-@media (max-width: 600px) {
-    .layout {
-        gap: 16px;
-        padding: 0 16px 32px;
-    }
-
-    .layout__side {
-        gap: 16px;
-    }
-}
-
-.empty-state {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    padding: 48px 24px;
-    text-align: center;
-    color: var(--color-text-muted);
-}
-
-.empty-state p {
+.front__message h2 {
     margin: 0;
-    font-size: var(--font-size-body);
+    font-size: 22px;
 }
 
-.empty-state__title {
-    font-size: 19px;
-    font-weight: var(--font-weight-heading);
-    color: var(--color-text);
-}
-
-.empty-state--error {
-    color: var(--color-accent-text);
-}
-
-
-.empty-state__retry {
-    margin-top: 12px;
+.front__message p {
+    margin: 0 0 8px;
+    color: var(--color-text-muted);
 }
 
 .demo-banner {
@@ -76,7 +38,20 @@
     padding: 0 40px;
 }
 
+@media (max-width: 760px) {
+    .front {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 32px;
+    }
+}
+
+/* Phones: 16px side margins, like the masthead. */
 @media (max-width: 600px) {
+    .page {
+        gap: 24px;
+        padding: 0 16px 32px;
+    }
+
     .demo-banner {
         margin-bottom: 16px;
         padding: 0 16px;

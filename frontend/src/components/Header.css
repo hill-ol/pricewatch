@@ -1,10 +1,8 @@
 .topbar {
     display: flex;
     align-items: center;
-    gap: 12px;
     padding: 16px 40px;
     border-bottom: 1px solid var(--color-border);
-    background: var(--color-surface);
 }
 
 .topbar__title {
@@ -12,90 +10,49 @@
     font-weight: 600;
 }
 
-.page-heading {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+.masthead {
     max-width: 1200px;
-    margin: 32px auto;
+    margin: 24px auto 32px;
     padding: 0 40px;
 }
 
-.page-heading h1 {
+.masthead__title {
     margin: 0;
+    padding-bottom: 12px;
+    border-bottom: 4px solid var(--color-rule-strong);
+    font-size: var(--font-size-masthead);
+    line-height: var(--line-height-masthead);
+    letter-spacing: var(--letter-spacing-masthead);
 }
 
-.summary {
+/* A thin rule under the thick one, like a newspaper nameplate. */
+.masthead__dateline {
     display: flex;
-    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 16px;
+    max-width: none;
+    margin: 3px 0 0;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--color-rule-strong);
+    font-size: 15px;
 }
 
-.summary__chip {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 14px;
-    border-radius: var(--radius-lg);
-    border: 1px solid;
+.masthead__dateline strong {
+    font-weight: 600;
 }
 
-.summary__chip div {
-    display: flex;
-    flex-direction: column;
-}
-
-.summary__chip--monitored {
-    background: var(--color-status-info-tint);
-    border-color: var(--color-status-pending-bg);
-    color: var(--color-status-pending-text);
-}
-
-.summary__chip--triggered {
-    background: var(--color-accent-tint);
-    border-color: var(--color-accent-border-soft);
+.masthead__deals {
     color: var(--color-accent-text);
 }
 
-.summary__label {
-    font-size: 13px;
-    font-weight: 500;
-}
-
-.summary__value {
-    font-size: 18px;
-    font-weight: 500;
-}
-/* Phones: 16px side margins, and the summary chips wrap below the title (sharing the row evenly)
-   instead of squeezing it onto three lines. */
 @media (max-width: 600px) {
     .topbar {
         padding: 12px 16px;
     }
 
-    .page-heading {
-        flex-wrap: wrap;
-        gap: 16px;
-        margin: 24px auto 20px;
+    .masthead {
+        margin: 16px auto 24px;
         padding: 0 16px;
-    }
-
-    /* Smaller to fit a phone, but Bodoni Moda must stay at 32px or more (typography rules). */
-    .page-heading h1 {
-        font-size: 34px;
-    }
-
-    .summary {
-        width: 100%;
-    }
-
-    .summary__chip {
-        flex: 1;
-    }
-}
-
-/* Very narrow phones (e.g. 320px): drop the decorative chip icons so "1 Price Drop" stays on one line. */
-@media (max-width: 360px) {
-    .summary__chip > svg {
-        display: none;
     }
 }

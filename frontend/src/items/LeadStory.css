@@ -1,0 +1,69 @@
+.lead {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    padding-top: 14px;
+    border-top: 2px solid var(--color-rule-strong);
+    cursor: pointer;
+}
+
+.lead p {
+    margin: 0;
+}
+
+.lead--deal {
+    --color-text: var(--color-surface);
+    --color-text-muted: color-mix(in srgb, var(--color-surface) 82%, transparent);
+    --color-accent: var(--color-surface);
+    --color-accent-text: var(--color-surface);
+    --color-border: color-mix(in srgb, var(--color-surface) 35%, transparent);
+    padding: 20px 24px 24px;
+    border-top-color: transparent;
+    border-radius: var(--radius-medium);
+    background: var(--color-deal-fill);
+    color: var(--color-text);
+}
+
+.lead__kicker {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.lead__name {
+    margin: 0;
+    font-size: clamp(24px, 3vw, 34px);
+}
+
+.lead__open {
+    all: unset;
+    cursor: pointer;
+}
+
+.lead__open:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+}
+
+.lead:hover .lead__open {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.lead__muted {
+    color: var(--color-text-muted);
+}
+
+.lead__price {
+    margin: 8px 0 4px;
+    font-size: clamp(72px, 9vw, 140px);
+}
+
+.lead__status {
+    font-weight: 600;
+}
+
+.lead--deal .lead__buy {
+    justify-self: start;
+    background: var(--color-surface);
+    color: var(--color-deal-fill);
+}

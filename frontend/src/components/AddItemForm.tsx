@@ -1,11 +1,9 @@
 import { use, useState } from 'react'
 import type { FormEvent } from 'react'
-import { BellRingingIcon, LinkIcon } from '@phosphor-icons/react'
 import type { NewItem } from '../types'
 import { ApiError, describeError } from '../api'
 import { FeaturesContext } from '../account/features'
 import { Button } from '../ui/Button'
-import { Card } from '../ui/Card'
 import { Field } from '../ui/Field'
 import { Notice } from '../ui/Notice'
 import './AddItemForm.css'
@@ -79,59 +77,50 @@ function AddItemForm({ onAdd }: Props) {
     }
 
     return (
-        <Card as="form" className="add-form" onSubmit={handleSubmit}>
-            <div className="add-form__heading">
-                <h2>Watch New Product</h2>
-            </div>
-            <p className="add-form__intro">
-                Paste a product link, name your price, and we'll tell you when it gets there.
-            </p>
-
+        <form className="add-bar" aria-label="Watch a new product" onSubmit={handleSubmit}>
             <Field
-                label="Product name"
-                required
-                value={form.name}
-                onChange={(e) => update('name', e.target.value)}
-                placeholder="e.g. Antique Ivory (Large)"
-                error={fieldErrors.name}
-            />
-
-            <Field
-                label="Product URL"
-                icon={<LinkIcon size={16} />}
+                className="add-bar__url"
+                label="Product link"
                 required
                 type="url"
                 value={form.productUrl}
                 onChange={(e) => update('productUrl', e.target.value)}
-                placeholder="https://lolablankets.com/products/...?variant=..."
+                placeholder="https://store.com/products/..."
                 error={fieldErrors.productUrl}
             />
-
             <Field
-                label="Target price (USD)"
-                hint={emailAlerts
-                    ? "We'll email you the moment it hits this price or lower."
-                    : "We'll mark it the moment it hits this price or lower."}
+                label="Name"
+                required
+                value={form.name}
+                onChange={(e) => update('name', e.target.value)}
+                placeholder="e.g. Wool Scarf"
+                error={fieldErrors.name}
+            />
+            <Field
+                label="Target price"
                 required
                 type="number"
                 min="0.01"
                 step="0.01"
                 value={form.targetPrice}
                 onChange={(e) => update('targetPrice', e.target.value)}
-                placeholder="250.00"
+                placeholder="45.00"
                 error={fieldErrors.targetPrice}
             />
-
+            <Button type="submit" size="lg" className="add-bar__submit" disabled={submitting} busy={submitting}>
+                {submitting ? 'Adding...' : 'Watch'}
+            </Button>
             {formError && (
-                <Notice tone="danger" variant="inline">
+                <Notice tone="danger" variant="inline" className="add-bar__wide">
                     {formError}
                 </Notice>
             )}
-
-            <Button type="submit" size="lg" icon={<BellRingingIcon size={16} />} disabled={submitting} busy={submitting}>
-                {submitting ? 'Adding...' : 'Start Watching'}
-            </Button>
-        </Card>
+            <p className="add-bar__note">
+                {emailAlerts
+                    ? "We'll email you the moment it hits your target or lower."
+                    : "We'll mark it the moment it hits your target or lower."}
+            </p>
+        </form>
     )
 }
 
