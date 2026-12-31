@@ -86,7 +86,7 @@ public class AccountService {
 
   /**
    * Why an invite link can't be used, or empty if it can. Lets the link fail straight away
-   * instead of after Google; sign-in checks it again, along with whose account it's for.
+   * instead of after Google. Sign-in checks it again, along with whose account it's for.
    */
   @Transactional(readOnly = true)
   public Optional<Reason> inviteProblem(String token) {

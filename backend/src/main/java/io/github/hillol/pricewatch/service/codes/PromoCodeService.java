@@ -108,7 +108,7 @@ public class PromoCodeService {
             () -> item.setBestCode(null, null));
   }
 
-  /** Shopify matches codes case-insensitively; storing them upper-case keeps one row per code. */
+  /** Shopify ignores case in codes, so storing them upper-case keeps one row per code. */
   private static String normalize(String rawCode) {
     return rawCode.trim().toUpperCase(Locale.ROOT);
   }

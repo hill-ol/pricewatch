@@ -74,7 +74,7 @@ public class ImapMailboxReader implements MailboxReader {
             new RecipientStringTerm(Message.RecipientType.CC, addresses.searchTag()));
         Message[] found = inbox.search(new AndTerm(new FlagTerm(new Flags(Flags.Flag.SEEN), false), toStore));
 
-        // Oldest first; on a backlog, take the newest.
+        // Oldest first, but on a backlog take the newest.
         List<Message> batch = Arrays.asList(found).subList(Math.max(0, found.length - maxPerPoll), found.length);
         List<IncomingMail> mails = new ArrayList<>();
         for (Message message : batch) {

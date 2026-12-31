@@ -28,7 +28,7 @@ import tools.jackson.databind.JsonNode;
 @Component
 public class ShopifyStorefrontClient {
 
-  /** Shopify API versions look like 2026-07; "unstable" is Shopify's preview channel. */
+  /** Shopify API versions look like 2026-07, and "unstable" is Shopify's preview channel. */
   private static final Pattern API_VERSION = Pattern.compile("\\d{4}-\\d{2}|unstable");
 
   private final RestClient restClient;

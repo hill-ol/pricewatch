@@ -44,7 +44,7 @@ public class StoreAddresses {
     return "+" + tag + "-";
   }
 
-  /** the-lola-blanket.myshopify.com gives "the-lola-blanket"; shop.foo.com gives "shop-foo". */
+  /** the-lola-blanket.myshopify.com gives "the-lola-blanket", and shop.foo.com gives "shop-foo". */
   static String slug(String storeDomain) {
     String host = storeDomain.toLowerCase(Locale.ROOT)
         .replaceFirst("^www\\.", "")

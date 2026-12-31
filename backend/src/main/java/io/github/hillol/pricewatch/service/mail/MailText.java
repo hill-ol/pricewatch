@@ -11,10 +11,7 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Turns a MIME email into what PriceWatch needs:
- * - Text
- * - For confirmation emails: the link
- */
+/** Turns a MIME email into its text and, for confirmation emails, the confirm link. */
 final class MailText {
 
   private static final Pattern DROP_BLOCKS =
@@ -97,7 +94,7 @@ final class MailText {
     return text.replaceAll("\\h+", " ");
   }
 
-  /** Decodes one entity; unknown ones stay as written. */
+  /** Decodes one entity. Unknown ones stay as written. */
   private static String decode(String entity) {
     String name = entity.toLowerCase(Locale.ROOT);
     if (name.startsWith("#")) {
@@ -125,7 +122,7 @@ final class MailText {
     };
   }
 
-  /** Unknown charsets are read as UTF-8; codes are ASCII. */
+  /** Unknown charsets are read as UTF-8, which is safe because codes are ASCII. */
   private static String content(Part part) throws MessagingException, IOException {
     try {
       return part.getContent() instanceof String s ? s : "";

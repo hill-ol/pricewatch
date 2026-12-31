@@ -311,7 +311,12 @@ npm run build
 backend/src/main/java/io/github/hillol/pricewatch/
   controller/   REST endpoints and the problem-detail error handler
   security/     Google sign-in, sessions and who can reach what
-  service/      business rules, scheduled price checks, Shopify client, alerts, store emails, accounts and invites
+  service/      watched items and scheduled price checks
+    store/      turns a pasted link into a product and fetches prices, one source per store platform
+      shopify/  Shopify Storefront client, price source and code checker
+    codes/      discount codes: finding them in emails and checking them with the store
+    mail/       store email inbox and price alert emails
+    account/    sign-in rules, invites and the demo
   model/        JPA entities (items, price checks, discount codes, store emails, users, invites)
   repository/   Spring Data repositories
 backend/src/main/resources/db/migration/

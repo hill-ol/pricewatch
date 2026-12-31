@@ -1,6 +1,6 @@
 package io.github.hillol.pricewatch.service;
 
-/** Thrown when a watched item id doesn't exist. The web layer turns this into a 404. */
+/** No watched item with that id, or it belongs to someone else. */
 public class ItemNotFoundException extends RuntimeException {
 
   public ItemNotFoundException(long id) {

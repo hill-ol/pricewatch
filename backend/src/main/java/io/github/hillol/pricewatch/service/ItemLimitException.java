@@ -1,6 +1,6 @@
 package io.github.hillol.pricewatch.service;
 
-/** Thrown when someone already watches the most items allowed. The web layer turns this into a 409. */
+/** Someone already watches the most items allowed. */
 public class ItemLimitException extends RuntimeException {
 
   public ItemLimitException(int limit) {
