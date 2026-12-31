@@ -11,9 +11,9 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withTooManyRequests;
 
 import io.github.hillol.pricewatch.model.StorePlatform;
-import io.github.hillol.pricewatch.service.store.PriceFetchException;
 import io.github.hillol.pricewatch.service.store.ResolvedProduct;
 import io.github.hillol.pricewatch.service.store.StoreLink;
+import io.github.hillol.pricewatch.service.store.StoreUnavailableException;
 import io.github.hillol.pricewatch.service.store.UnsupportedLinkException;
 import java.math.BigDecimal;
 import java.net.SocketTimeoutException;
@@ -121,7 +121,7 @@ class ShopifyPriceSourceTest {
         {"data": {"node": null}}
         """));
 
-    assertResolveRejects("/products/blanket?variant=123", "points to a variant this store doesn't have");
+    assertResolveRejects("/products/blanket?variant=123", "points to an option this store doesn't have");
   }
 
   @Test
@@ -152,7 +152,7 @@ class ShopifyPriceSourceTest {
         ]}}}}
         """));
 
-    assertResolveRejects("/products/blanket", "has no variant. Pick a size or option");
+    assertResolveRejects("/products/blanket", "has no option chosen. Pick a size or option");
   }
 
   @Test
@@ -183,7 +183,7 @@ class ShopifyPriceSourceTest {
     expectShopifyRequest().andRespond(withTooManyRequests());
 
     assertThatThrownBy(() -> priceSource.resolve(link("/products/blanket?variant=123")))
-        .isExactlyInstanceOf(PriceFetchException.class);
+        .isExactlyInstanceOf(StoreUnavailableException.class);
   }
 
   @Test
@@ -191,7 +191,7 @@ class ShopifyPriceSourceTest {
     expectShopifyRequest().andRespond(withException(new SocketTimeoutException("Read timed out")));
 
     assertThatThrownBy(() -> priceSource.resolve(link("/products/blanket?variant=123")))
-        .isExactlyInstanceOf(PriceFetchException.class);
+        .isExactlyInstanceOf(StoreUnavailableException.class);
   }
 
   @ParameterizedTest
@@ -224,7 +224,7 @@ class ShopifyPriceSourceTest {
 
   private void assertFetchFailsMentioning(String expectedInMessage) {
     assertThatThrownBy(() -> priceSource.fetchPrice(STORE, VARIANT))
-        .isInstanceOf(PriceFetchException.class)
+        .isInstanceOf(StoreUnavailableException.class)
         .hasMessageContaining(expectedInMessage);
   }
 }

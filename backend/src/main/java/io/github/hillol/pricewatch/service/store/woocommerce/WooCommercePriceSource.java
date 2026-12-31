@@ -1,12 +1,12 @@
 package io.github.hillol.pricewatch.service.store.woocommerce;
 
 import io.github.hillol.pricewatch.model.StorePlatform;
-import io.github.hillol.pricewatch.service.store.PriceFetchException;
 import io.github.hillol.pricewatch.service.store.PriceSource;
 import io.github.hillol.pricewatch.service.store.ResolvedProduct;
 import io.github.hillol.pricewatch.service.store.StoreHttpClient;
 import io.github.hillol.pricewatch.service.store.StoreLink;
 import io.github.hillol.pricewatch.service.store.StoreRejectedException;
+import io.github.hillol.pricewatch.service.store.StoreUnavailableException;
 import io.github.hillol.pricewatch.service.store.UnsupportedLinkException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -33,8 +33,6 @@ public class WooCommercePriceSource implements PriceSource {
   private static final String PRODUCTS = "/wp-json/wc/store/v1/products";
   /** WooCommerce's default product base is /product/, and some stores rename it to /products/. */
   private static final Pattern PRODUCT_PATH = Pattern.compile("/products?/([^/]+)/?$");
-  private static final String NO_SUCH_OPTION =
-      "points to an option this store doesn't have. Pick the option again and copy the new URL.";
 
   private final StoreHttpClient http;
 
@@ -55,8 +53,7 @@ public class WooCommercePriceSource implements PriceSource {
 
   @Override
   public Optional<ResolvedProduct> resolve(StoreLink link) {
-    String path = link.url().getRawPath() == null ? "" : link.url().getRawPath();
-    Matcher match = PRODUCT_PATH.matcher(path);
+    Matcher match = PRODUCT_PATH.matcher(link.path());
     if (!match.find()) {
       return Optional.empty();
     }
@@ -71,11 +68,11 @@ public class WooCommercePriceSource implements PriceSource {
       return Optional.empty();
     }
     if (products.size() == 0) {
-      throw new UnsupportedLinkException("points to a product this store doesn't have.");
+      throw UnsupportedLinkException.noSuchProduct();
     }
 
     JsonNode product = products.get(0);
-    MultiValueMap<String, String> query = UriComponentsBuilder.fromUri(link.url()).build().getQueryParams();
+    MultiValueMap<String, String> query = link.query();
     String productRef;
     BigDecimal price;
     if (product.path("type").asString().equals("variable")) {
@@ -96,7 +93,7 @@ public class WooCommercePriceSource implements PriceSource {
   public BigDecimal fetchPrice(String storeDomain, String productRef) {
     BigDecimal price = price(http.get(storeDomain, PRODUCTS + "/{id}", productRef));
     if (price == null) {
-      throw new PriceFetchException("No price found for " + productRef + " on " + storeDomain);
+      throw new StoreUnavailableException("No price found for " + productRef + " on " + storeDomain);
     }
     return price;
   }
@@ -109,7 +106,7 @@ public class WooCommercePriceSource implements PriceSource {
           return id;
         }
       }
-      throw new UnsupportedLinkException(NO_SUCH_OPTION);
+      throw UnsupportedLinkException.noSuchOption();
     }
     Set<String> chosen = query.entrySet().stream()
         .filter(param -> param.getKey().startsWith("attribute_"))
@@ -126,10 +123,9 @@ public class WooCommercePriceSource implements PriceSource {
       return fitting.get(0);
     }
     if (fitting.isEmpty() && !chosen.isEmpty()) {
-      throw new UnsupportedLinkException(NO_SUCH_OPTION);
+      throw UnsupportedLinkException.noSuchOption();
     }
-    throw new UnsupportedLinkException(
-        "has no option chosen. Pick a size or option on the product page first, then copy the URL.");
+    throw UnsupportedLinkException.noOptionChosen();
   }
 
   /** A blank value means the variation takes any value for that attribute */
@@ -156,7 +152,7 @@ public class WooCommercePriceSource implements PriceSource {
 
   private static String cleanUrl(StoreLink link, MultiValueMap<String, String> query) {
     UriComponentsBuilder clean = UriComponentsBuilder.newInstance()
-        .scheme("https").host(link.storeDomain()).path(link.url().getRawPath());
+        .scheme("https").host(link.storeDomain()).path(link.path());
     query.forEach((name, values) -> {
       if (name.startsWith("attribute_") || name.equals("variation_id")) {
         clean.queryParam(name, values.toArray());

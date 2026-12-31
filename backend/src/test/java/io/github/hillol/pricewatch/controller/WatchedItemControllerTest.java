@@ -24,9 +24,9 @@ import io.github.hillol.pricewatch.service.ItemLimitException;
 import io.github.hillol.pricewatch.service.ItemNotFoundException;
 import io.github.hillol.pricewatch.service.PriceCheckService;
 import io.github.hillol.pricewatch.service.WatchedItemService;
-import io.github.hillol.pricewatch.service.store.PriceFetchException;
 import io.github.hillol.pricewatch.service.store.ProductResolver;
 import io.github.hillol.pricewatch.service.store.ResolvedProduct;
+import io.github.hillol.pricewatch.service.store.StoreUnavailableException;
 import io.github.hillol.pricewatch.service.store.UnsupportedLinkException;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -183,7 +183,7 @@ class WatchedItemControllerTest {
 
   @Test
   void unreachableStoreIs502() throws Exception {
-    when(products.resolve(anyString())).thenThrow(new PriceFetchException("timed out"));
+    when(products.resolve(anyString())).thenThrow(new StoreUnavailableException("timed out"));
 
     postJson(VALID_ITEM)
         .andExpect(status().isBadGateway());

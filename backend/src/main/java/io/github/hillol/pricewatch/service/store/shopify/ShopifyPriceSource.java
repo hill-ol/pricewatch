@@ -1,11 +1,11 @@
 package io.github.hillol.pricewatch.service.store.shopify;
 
 import io.github.hillol.pricewatch.model.StorePlatform;
-import io.github.hillol.pricewatch.service.store.PriceFetchException;
 import io.github.hillol.pricewatch.service.store.PriceSource;
 import io.github.hillol.pricewatch.service.store.ResolvedProduct;
 import io.github.hillol.pricewatch.service.store.StoreLink;
 import io.github.hillol.pricewatch.service.store.StoreRejectedException;
+import io.github.hillol.pricewatch.service.store.StoreUnavailableException;
 import io.github.hillol.pricewatch.service.store.UnsupportedLinkException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -16,7 +16,6 @@ import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.util.UriComponentsBuilder;
 import org.springframework.web.util.UriUtils;
 import tools.jackson.databind.JsonNode;
 
@@ -65,13 +64,12 @@ public class ShopifyPriceSource implements PriceSource {
 
   @Override
   public Optional<ResolvedProduct> resolve(StoreLink link) {
-    String path = link.url().getRawPath() == null ? "" : link.url().getRawPath();
-    Matcher product = PRODUCT_PATH.matcher(path);
+    Matcher product = PRODUCT_PATH.matcher(link.path());
     if (!product.find()) {
       return Optional.empty();
     }
     Handle handle = new Handle(product.group(1));
-    String variant = UriComponentsBuilder.fromUri(link.url()).build().getQueryParams().getFirst("variant");
+    String variant = link.query().getFirst("variant");
     try {
       return Optional.of(variant == null
           ? onlyVariant(link.storeDomain(), handle)
@@ -85,7 +83,7 @@ public class ShopifyPriceSource implements PriceSource {
   public BigDecimal fetchPrice(String storeDomain, String productRef) {
     BigDecimal price = price(storeDomain, productRef);
     if (price == null) {
-      throw new PriceFetchException("No price found for " + productRef + " on " + storeDomain);
+      throw new StoreUnavailableException("No price found for " + productRef + " on " + storeDomain);
     }
     return price;
   }
@@ -98,8 +96,7 @@ public class ShopifyPriceSource implements PriceSource {
     String variantId = VARIANT_GID + variant;
     BigDecimal price = price(storeDomain, variantId);
     if (price == null) {
-      throw new UnsupportedLinkException(
-          "points to a variant this store doesn't have. Pick the option again and copy the new URL.");
+      throw UnsupportedLinkException.noSuchOption();
     }
     return new ResolvedProduct(
         StorePlatform.SHOPIFY, storeDomain, variantId, cleanUrl(storeDomain, handle, variantId), price);
@@ -109,16 +106,15 @@ public class ShopifyPriceSource implements PriceSource {
     JsonNode variants = storefront.execute(storeDomain, PRODUCT_VARIANTS, Map.of("handle", handle.decoded()))
         .path("product").path("variants").path("nodes");
     if (variants.size() == 0) {
-      throw new UnsupportedLinkException("points to a product this store doesn't have.");
+      throw UnsupportedLinkException.noSuchProduct();
     }
     if (variants.size() > 1) {
-      throw new UnsupportedLinkException(
-          "has no variant. Pick a size or option on the product page first, then copy the URL.");
+      throw UnsupportedLinkException.noOptionChosen();
     }
     JsonNode only = variants.get(0);
     BigDecimal price = ShopifyStorefrontClient.amount(only.path("price"));
     if (price == null) {
-      throw new PriceFetchException("No price found for " + handle.decoded() + " on " + storeDomain);
+      throw new StoreUnavailableException("No price found for " + handle.decoded() + " on " + storeDomain);
     }
     String variantId = only.path("id").asString();
     return new ResolvedProduct(

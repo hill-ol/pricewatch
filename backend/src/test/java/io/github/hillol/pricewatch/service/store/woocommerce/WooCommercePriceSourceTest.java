@@ -7,9 +7,9 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import io.github.hillol.pricewatch.model.StorePlatform;
-import io.github.hillol.pricewatch.service.store.PriceFetchException;
 import io.github.hillol.pricewatch.service.store.ResolvedProduct;
 import io.github.hillol.pricewatch.service.store.StoreLink;
+import io.github.hillol.pricewatch.service.store.StoreUnavailableException;
 import io.github.hillol.pricewatch.service.store.UnsupportedLinkException;
 import java.math.BigDecimal;
 import java.net.URI;
@@ -194,7 +194,7 @@ class WooCommercePriceSourceTest {
         """));
 
     assertThatThrownBy(() -> priceSource.fetchPrice(STORE, "101"))
-        .isInstanceOf(PriceFetchException.class)
+        .isInstanceOf(StoreUnavailableException.class)
         .hasMessageContaining("101");
   }
 

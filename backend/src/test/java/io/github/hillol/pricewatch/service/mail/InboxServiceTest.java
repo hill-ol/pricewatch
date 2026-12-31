@@ -19,7 +19,7 @@ import io.github.hillol.pricewatch.repository.InboxMessageRepository;
 import io.github.hillol.pricewatch.repository.WatchedItemRepository;
 import io.github.hillol.pricewatch.service.PriceCheckService;
 import io.github.hillol.pricewatch.service.codes.PromoCodeService;
-import io.github.hillol.pricewatch.service.store.PriceFetchException;
+import io.github.hillol.pricewatch.service.store.StoreUnavailableException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -82,7 +82,7 @@ class InboxServiceTest {
   void recordsEmailEvenWhenTheFollowUpCheckFails() {
     when(items.findAll()).thenReturn(List.of(item(1, LOLA)));
     when(promoCodes.offer(1L, "HOLIDAY35", PromoCodeSource.EMAIL)).thenReturn(true);
-    doThrow(new PriceFetchException("store down")).when(priceChecks).check(1L);
+    doThrow(new StoreUnavailableException("store down")).when(priceChecks).check(1L);
     when(mailbox.fetchUnread()).thenReturn(List.of(mail("you+pw-the-lola-blanket@gmail.com", "Use code HOLIDAY35")));
 
     inbox.poll();
@@ -102,7 +102,7 @@ class InboxServiceTest {
   @Test
   void keepsOtherCodesWhenOneCheckFails() {
     when(items.findAll()).thenReturn(List.of(item(1, LOLA)));
-    when(promoCodes.offer(1L, "AAA1", PromoCodeSource.EMAIL)).thenThrow(new PriceFetchException("store down"));
+    when(promoCodes.offer(1L, "AAA1", PromoCodeSource.EMAIL)).thenThrow(new StoreUnavailableException("store down"));
     when(promoCodes.offer(1L, "BBB2", PromoCodeSource.EMAIL)).thenReturn(true);
     when(mailbox.fetchUnread()).thenReturn(
         List.of(mail("you+pw-the-lola-blanket@gmail.com", "Use code AAA1. Use code BBB2.")));

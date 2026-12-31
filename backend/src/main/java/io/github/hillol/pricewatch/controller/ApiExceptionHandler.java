@@ -4,7 +4,7 @@ import io.github.hillol.pricewatch.service.ItemLimitException;
 import io.github.hillol.pricewatch.service.ItemNotFoundException;
 import io.github.hillol.pricewatch.service.account.DemoLimitException;
 import io.github.hillol.pricewatch.service.codes.CodesUnsupportedException;
-import io.github.hillol.pricewatch.service.store.PriceFetchException;
+import io.github.hillol.pricewatch.service.store.StoreUnavailableException;
 import io.github.hillol.pricewatch.service.store.UnsupportedLinkException;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -78,8 +78,8 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   }
 
   /** The store couldn't be reached or gave an answer we couldn't read, e.g. while checking a code. */
-  @ExceptionHandler(PriceFetchException.class)
-  public ProblemDetail handleStoreUnavailable(PriceFetchException ex) {
+  @ExceptionHandler(StoreUnavailableException.class)
+  public ProblemDetail handleStoreUnavailable(StoreUnavailableException ex) {
     return ProblemDetail.forStatusAndDetail(
         HttpStatus.BAD_GATEWAY, "Couldn't reach the store to check that. Try again in a minute.");
   }

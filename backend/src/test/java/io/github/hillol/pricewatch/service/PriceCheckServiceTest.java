@@ -18,9 +18,9 @@ import io.github.hillol.pricewatch.repository.PriceCheckRepository;
 import io.github.hillol.pricewatch.repository.WatchedItemRepository;
 import io.github.hillol.pricewatch.service.codes.PromoCodeService;
 import io.github.hillol.pricewatch.service.mail.Notifier;
-import io.github.hillol.pricewatch.service.store.PriceFetchException;
 import io.github.hillol.pricewatch.service.store.PriceSource;
 import io.github.hillol.pricewatch.service.store.PriceSources;
+import io.github.hillol.pricewatch.service.store.StoreUnavailableException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -197,7 +197,7 @@ class PriceCheckServiceTest {
     WatchedItem working = item("working", "100.00");
     givenWatched(broken, working);
     when(priceSource.fetchPrice(broken.getStoreDomain(), broken.getProductRef()))
-        .thenThrow(new PriceFetchException("store is down"));
+        .thenThrow(new StoreUnavailableException("store is down"));
     givenCurrentPrice(working, "90.00");
 
     service.checkAll();

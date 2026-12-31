@@ -2,7 +2,7 @@ package io.github.hillol.pricewatch.service.store.shopify;
 
 import io.github.hillol.pricewatch.service.codes.CodeCheck;
 import io.github.hillol.pricewatch.service.codes.CodeVerifier;
-import io.github.hillol.pricewatch.service.store.PriceFetchException;
+import io.github.hillol.pricewatch.service.store.StoreUnavailableException;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
@@ -58,7 +58,7 @@ public class ShopifyCodeVerifier implements CodeVerifier {
 
     JsonNode userErrors = result.path("userErrors");
     if (userErrors.size() > 0) {
-      throw new PriceFetchException(
+      throw new StoreUnavailableException(
           "Shopify refused the cart on " + storeDomain + ": " + userErrors.get(0).path("message").asString());
     }
 
@@ -66,7 +66,7 @@ public class ShopifyCodeVerifier implements CodeVerifier {
     BigDecimal regular = ShopifyStorefrontClient.amount(lineCost.path("subtotalAmount"));
     BigDecimal discounted = ShopifyStorefrontClient.amount(lineCost.path("totalAmount"));
     if (regular == null || discounted == null) {
-      throw new PriceFetchException("No cart price for " + variantId + " on " + storeDomain);
+      throw new StoreUnavailableException("No cart price for " + variantId + " on " + storeDomain);
     }
 
     boolean recognized = true;

@@ -63,17 +63,17 @@ public class StoreHttpClient {
       response = request.retrieve().body(JsonNode.class);
     } catch (HttpClientErrorException e) {
       if (e.getStatusCode() == HttpStatus.TOO_MANY_REQUESTS) {
-        throw new PriceFetchException("Rate limited by " + storeDomain);
+        throw new StoreUnavailableException("Rate limited by " + storeDomain);
       }
       throw new StoreRejectedException(storeDomain + " rejected the request: " + e.getStatusCode());
     } catch (UnknownContentTypeException e) {
       // Usually a 200 HTML page, which is what most sites send for a path they don't have.
       throw new StoreRejectedException(storeDomain + " answered with " + e.getContentType() + ", not JSON");
     } catch (RestClientException e) {
-      throw new PriceFetchException("Request to " + storeDomain + " failed: " + e.getMessage());
+      throw new StoreUnavailableException("Request to " + storeDomain + " failed: " + e.getMessage());
     }
     if (response == null) {
-      throw new PriceFetchException("Empty response from " + storeDomain);
+      throw new StoreUnavailableException("Empty response from " + storeDomain);
     }
     return response;
   }

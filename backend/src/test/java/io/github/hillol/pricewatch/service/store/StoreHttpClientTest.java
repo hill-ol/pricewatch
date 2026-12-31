@@ -95,28 +95,28 @@ class StoreHttpClientTest {
   void rateLimitIsAFetchFailureNotARejection() {
     expectGet().andRespond(withTooManyRequests());
 
-    assertGetThrows(PriceFetchException.class, "Rate limited");
+    assertGetThrows(StoreUnavailableException.class, "Rate limited");
   }
 
   @Test
   void serverErrorIsAFetchFailure() {
     expectGet().andRespond(withServerError());
 
-    assertGetThrows(PriceFetchException.class, STORE);
+    assertGetThrows(StoreUnavailableException.class, STORE);
   }
 
   @Test
   void timeoutIsAFetchFailure() {
     expectGet().andRespond(withException(new SocketTimeoutException("Read timed out")));
 
-    assertGetThrows(PriceFetchException.class, STORE);
+    assertGetThrows(StoreUnavailableException.class, STORE);
   }
 
   @Test
   void emptyBodyIsAFetchFailure() {
     expectGet().andRespond(json(""));
 
-    assertGetThrows(PriceFetchException.class, "Empty response");
+    assertGetThrows(StoreUnavailableException.class, "Empty response");
   }
 
   @Test
@@ -142,8 +142,8 @@ class StoreHttpClientTest {
     return withSuccess(body, MediaType.APPLICATION_JSON);
   }
 
-  /** Exact type, since a rejection is also a PriceFetchException. */
-  private void assertGetThrows(Class<? extends PriceFetchException> type, String expectedInMessage) {
+  /** Exact type, since a rejection is also a StoreUnavailableException. */
+  private void assertGetThrows(Class<? extends StoreUnavailableException> type, String expectedInMessage) {
     assertThatThrownBy(() -> http.get(STORE, "/products"))
         .isExactlyInstanceOf(type)
         .hasMessageContaining(expectedInMessage);
