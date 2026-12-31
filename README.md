@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/hill-ol/pricewatch/actions/workflows/ci.yml/badge.svg)](https://github.com/hill-ol/pricewatch/actions/workflows/ci.yml)
 
-A self-hosted price tracker for Shopify stores. Paste a product link, name your price, and PriceWatch checks the price on a schedule and emails you when it drops to your target or below. It's invite-only: people sign in with Google, and each person sees and gets alerts for only their own items. Visitors without an invite can try a demo account with sample items.
+A self-hosted price tracker for Shopify and WooCommerce stores. Paste a product link, name your price, and PriceWatch checks the price on a schedule and emails you when it drops to your target or below. It's invite-only: people sign in with Google, and each person sees and gets alerts for only their own items. Visitors without an invite can try a demo account with sample items.
 
 **Live demo:** [pricewatch.oliviahill.dev](https://pricewatch.oliviahill.dev). Click **Try the demo** to get a throwaway account with sample items, no sign-in needed.
 
@@ -12,10 +12,10 @@ A self-hosted price tracker for Shopify stores. Paste a product link, name your 
 
 - **Accounts by invite.** Sign in with Google. The admin makes single-use invite links, optionally locked to one email, sees who used each one, and can revoke them. Everyone's items, codes and alerts are their own.
 - **Try the demo.** Visitors without an invite can open a throwaway demo account with sample items, price history and discount codes. Each visitor gets their own, it sends no emails, and it's deleted after a day. It's off unless `PRICEWATCH_DEMO=true`.
-- **Track any Shopify product variant.** Paste a product URL and PriceWatch reads the price from the store's public Storefront GraphQL API. No scraping and no API key. The link is checked against the store when you add it, so links from other sites, or to a product the store doesn't have, are turned away with a clear message.
+- **Track Shopify and WooCommerce products.** Paste a product URL and PriceWatch reads the price from the store's public API (Shopify's Storefront GraphQL API or WooCommerce's Store API). No scraping and no API key. The link is checked against the store when you add it, so links from other sites, or to a product the store doesn't have, are turned away with a clear message.
 - **Scheduled checks with full history.** A new item is checked as soon as it's added, then every 6 hours (configurable), and every result is kept as price history.
 - **One alert per price drop.** You get one email when an item reaches your target, sent to the Google account you signed in with. If the price climbs back above it, the alert re-arms for the next drop; if an email fails, it's retried on the next run.
-- **Discount codes.** Add a code to an item and PriceWatch checks it against the store's cart right away. Alerts use the price with the best working code, codes are rechecked on every run, and the Purchase button applies the code for you.
+- **Discount codes (Shopify stores).** Add a code to an item and PriceWatch checks it against the store's cart right away. Alerts use the price with the best working code, codes are rechecked on every run, and the Purchase button applies the code for you.
 - **Codes from store emails (admin only).** Each store gets its own Gmail address (`you+pw-<store>@gmail.com`). Sign up for the store's emails with it, and PriceWatch reads what arrives, checks any codes it finds, and adds the ones that work. They're read from the admin's Gmail, so only the admin has them.
 - **Details view.** Click any item for an interactive price chart (with your target line and a marker on the lowest price seen), lowest and highest prices, and a log of every price change.
 - **Edit targets in place.** Change a target price from the details view; the alert state updates to match.
@@ -31,7 +31,7 @@ A self-hosted price tracker for Shopify stores. Paste a product link, name your 
 | Backend  | Java 21, Spring Boot 4 (Web MVC, Data JPA, Validation, Mail, Scheduling, Actuator), Spring Security with Google sign-in, Spring Session |
 | Database | PostgreSQL 17, schema managed by Flyway migrations |
 | Frontend | React 19, TypeScript, Vite, Phosphor Icons |
-| External | Shopify Storefront GraphQL API, Google sign-in (OpenID Connect), Gmail (SMTP for alerts, IMAP for store emails) |
+| External | Shopify Storefront GraphQL API, WooCommerce Store API, Google sign-in (OpenID Connect), Gmail (SMTP for alerts, IMAP for store emails) |
 | Packaging | Docker: one image serves the API and the built frontend, published to GitHub Container Registry |
 | Hosting  | One AWS Lightsail server running Docker Compose: Caddy for automatic https, the app, Postgres and nightly backups |
 | CI/CD    | GitHub Actions: backend tests on a real Postgres (Testcontainers), frontend lint and build, Docker image build and health check, then a deploy over SSH on every push to main |
@@ -47,7 +47,7 @@ React UI ──REST──▶ WatchedItemController ──▶ WatchedItemService 
                  │                 │
                  ▼                 ▼
           PriceSource          Notifier
-     (ShopifyPriceSource)  (EmailNotifier)
+   (Shopify, WooCommerce)  (EmailNotifier)
 ```
 
 - **Layers.** The controller only translates HTTP; `WatchedItemService` owns the business rules and transactions; repositories own persistence.
@@ -56,7 +56,7 @@ React UI ──REST──▶ WatchedItemController ──▶ WatchedItemService 
 - **Pluggable sources and channels.** `PriceCheckService` depends only on the `PriceSource` and `Notifier` interfaces, so another store or notification channel (SMS, Slack) needs no change to the scheduling or alert logic.
 - **No lost edits.** A price check and a target change can touch the same item at once. The check fetches the price first and then reloads the item before saving, and JPA optimistic locking (`@Version`) rejects a stale save instead of silently overwriting a newer change. The API answers such a clash with `409 Conflict`.
 - **Schema as code.** Flyway applies versioned SQL migrations at startup, and Hibernate only checks that the entities match them, so the database never changes behind your back.
-- **Resilient fetching.** Shopify requests have connect and read timeouts, so one slow store can't stall every check, and one failing item never stops the rest.
+- **Resilient fetching.** Store requests have connect and read timeouts, so one slow store can't stall every check, and one failing item never stops the rest.
 - **Safe input.** Requests are validated: the store must be a plain public hostname (blocking requests to `localhost`, IP addresses and the like) and product links must be `http(s)` (blocking `javascript:` links).
 - **Clear errors.** Every error is an RFC 9457 problem response; validation errors name each failing field, and the UI shows the message next to that field.
 
@@ -136,7 +136,7 @@ Open `http://localhost:5173`. The Vite dev server proxies the API and Google sig
 
 ### 4. Add an item
 
-On any Shopify store, open a product and paste its URL into the form. If the product comes in several sizes or options, select one first so the URL includes `?variant=...`.
+On any Shopify or WooCommerce store, open a product and paste its URL into the form. If the product comes in several sizes or options, select one first so the URL includes it (`?variant=...` on Shopify, `?attribute_...=...` on WooCommerce).
 
 ### 5. Store emails (optional)
 
@@ -263,7 +263,7 @@ Everything except `/actuator/health`, `/invite/{token}` and `/demo` needs a sign
 | `GET`    | `/items/{id}/history` | Price checks for an item, oldest first: `[{ price, checkedAt }]` |
 | `DELETE` | `/items/{id}` | Stop watching an item (also deletes its price history and codes) |
 | `GET`    | `/items/{id}/codes` | The item's discount codes and what the store said about each |
-| `POST`   | `/items/{id}/codes` | Add a code and check it with the store: `{ code }`. Returns the code and the updated item |
+| `POST`   | `/items/{id}/codes` | Add a code and check it with the store: `{ code }`. Shopify items only, others answer `400`. Returns the code and the updated item |
 | `DELETE` | `/items/{id}/codes/{codeId}` | Remove a code. Returns the updated item |
 | `GET`    | `/items/{id}/store-email` | The store's sign-up address and its latest email. For anyone but the admin: `{ enabled: false }` |
 | `GET`    | `/actuator/health` | `{ "status": "UP" }` when the app and its database are up |
@@ -275,18 +275,18 @@ Errors use [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details, f
   "status": 400,
   "title": "Bad Request",
   "detail": "Some fields are invalid.",
-  "errors": { "productUrl": "isn't a product page PriceWatch can track. It works with Shopify stores for now." }
+  "errors": { "productUrl": "isn't a product page PriceWatch can track. It works with Shopify and WooCommerce stores." }
 }
 ```
 
 ## Tests
 
-The backend has 208 tests, each at the level that fits what it checks:
+The backend has 210 tests, each at the level that fits what it checks:
 
 | Level | Covers |
 |-------|--------|
 | Unit tests | Alert rules (one email per drop, re-arming, retries), target changes, email content, code extraction, store addresses, reading emails, invite links, turning a Google sign-in into a PriceWatch user |
-| HTTP client tests | Shopify responses and failures against a mock server, plus a real hanging server to prove the timeouts work |
+| HTTP client tests | Store responses and failures for both platforms against a mock server, plus a real hanging server to prove the timeouts work |
 | MockMvc | Every endpoint's status codes, validation (including the security rules above) and error bodies |
 | Real database (Postgres 17 in Docker, via Testcontainers) | Service queries and delete cascades, that optimistic locking rejects a stale save, who may sign in (admin, invites, refusals), demo accounts (sample data, cleanup, ending their sessions), and that the whole app starts on the Flyway schema, keeps sessions in Postgres, and lets in only signed-in requests with a CSRF token |
 
@@ -314,6 +314,8 @@ backend/src/main/java/io/github/hillol/pricewatch/
   service/      watched items and scheduled price checks
     store/      turns a pasted link into a product and fetches prices, one source per store platform
       shopify/  Shopify Storefront client, price source and code checker
+      woocommerce/
+                WooCommerce Store API price source
     codes/      discount codes: finding them in emails and checking them with the store
     mail/       store email inbox and price alert emails
     account/    sign-in rules, invites and the demo

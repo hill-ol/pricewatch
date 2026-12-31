@@ -3,8 +3,7 @@ import type { WatchedItem } from './types'
 export const money = new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: 'USD',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
+    trailingZeroDisplay: 'stripIfInteger',
 })
 
 export const shortDate = new Intl.DateTimeFormat('en-US', {

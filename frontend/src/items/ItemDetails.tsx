@@ -17,6 +17,7 @@ import PriceChart from './PriceChart'
 import PromoCodes from './PromoCodes'
 import StoreEmails from './StoreEmails'
 import ProductLink from './ProductLink'
+import { productLabel, supportsCodes } from './platform'
 import TargetPriceEditor from './TargetPriceEditor'
 import './ItemDetails.css'
 
@@ -148,7 +149,7 @@ function ItemDetails({ item, onClose, onUpdateTarget, onItemChange }: Props) {
                         </h2>
                         <div className="details__meta">
                             <span className="details__store">{shopDomain(item)}</span>
-                            <span>Variant #{item.productRef.split('/').pop()}</span>
+                            <span>{productLabel(item)}</span>
                         </div>
                     </div>
                     <IconButton
@@ -255,9 +256,9 @@ function ItemDetails({ item, onClose, onUpdateTarget, onItemChange }: Props) {
                     </section>
                 )}
 
-                {storeEmails && <StoreEmails item={item} />}
+                {storeEmails && supportsCodes(item) && <StoreEmails item={item} />}
 
-                <PromoCodes item={item} onItemChange={onItemChange} />
+                {supportsCodes(item) && <PromoCodes item={item} onItemChange={onItemChange} />}
 
                 {isAtTarget(item) && (
                     <footer className="details__footer">

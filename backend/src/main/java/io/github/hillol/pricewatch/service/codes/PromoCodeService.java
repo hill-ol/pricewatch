@@ -54,14 +54,11 @@ public class PromoCodeService {
     return new Change(promo, refreshBestCode(itemId));
   }
 
-  /**
-   * Saves a code from outside the item page only if it discounts the item. Returns true if saved.
-   * Not tied to a user: a store email's code goes to everyone watching that store.
-   */
+  /** Saves a code only if it discounts the item. Not owner-checked, since a store email's code goes to every watcher. */
   public boolean offer(long itemId, String rawCode, PromoCodeSource source) {
     String code = normalize(rawCode);
     WatchedItem item = find(itemId);
-    if (codes.findByWatchedItemAndCode(item, code).isPresent()) {
+    if (!item.getPlatform().supportsCodes() || codes.findByWatchedItemAndCode(item, code).isPresent()) {
       return false;
     }
     CodeCheck check = check(item, code);
@@ -114,6 +111,9 @@ public class PromoCodeService {
   }
 
   private CodeCheck check(WatchedItem item, String code) {
+    if (!item.getPlatform().supportsCodes()) {
+      throw new CodesUnsupportedException();
+    }
     return verifier.check(item.getStoreDomain(), item.getProductRef(), code);
   }
 

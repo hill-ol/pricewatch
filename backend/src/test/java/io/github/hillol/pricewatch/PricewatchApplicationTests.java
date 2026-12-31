@@ -222,7 +222,7 @@ class PricewatchApplicationTests {
         .andExpect(jsonPath("$.name").value("Demo visitor"))
         .andExpect(jsonPath("$.demo").value(true));
     mvc.perform(get("/items").cookie(demo))
-        .andExpect(jsonPath("$.length()").value(4));
+        .andExpect(jsonPath("$.length()").value(5));
   }
 
   @Test

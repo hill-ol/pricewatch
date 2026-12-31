@@ -1,5 +1,8 @@
 package io.github.hillol.pricewatch.service.account;
 
+import static io.github.hillol.pricewatch.model.StorePlatform.SHOPIFY;
+import static io.github.hillol.pricewatch.model.StorePlatform.WOOCOMMERCE;
+
 import io.github.hillol.pricewatch.model.AppUser;
 import io.github.hillol.pricewatch.model.PriceCheck;
 import io.github.hillol.pricewatch.model.PromoCode;
@@ -31,21 +34,25 @@ public class DemoData {
 
   record Code(String code, PromoCodeSource source, PromoCodeStatus status, String priceWithCode) {}
 
-  record Sample(String name, String store, String slug, String target, List<Change> changes, Code code) {}
+  record Sample(
+      StorePlatform platform, String name, String store, String slug, String target, List<Change> changes, Code code) {}
 
   static final List<Sample> SAMPLES = List.of(
-      new Sample("Linen Throw Blanket (Oat)", "juniper-and-oak", "linen-throw", "120.00",
+      new Sample(SHOPIFY, "Linen Throw Blanket (Oat)", "juniper-and-oak", "linen-throw", "120.00",
           List.of(new Change(30, "168.00"), new Change(20, "159.00"), new Change(9, "149.00"), new Change(2, "118.00")),
           null),
-      new Sample("Ceramic Pour-Over Set", "kiln-studio", "pour-over-set", "60.00",
+      new Sample(SHOPIFY, "Ceramic Pour-Over Set", "kiln-studio", "pour-over-set", "60.00",
           List.of(new Change(30, "78.00"), new Change(12, "72.00")),
           new Code("WELCOME15", PromoCodeSource.EMAIL, PromoCodeStatus.VALID, "61.20")),
-      new Sample("Merino Crew Sweater (Navy, M)", "fieldwork-supply", "merino-crew", "95.00",
+      new Sample(SHOPIFY, "Merino Crew Sweater (Navy, M)", "fieldwork-supply", "merino-crew", "95.00",
           List.of(new Change(30, "140.00"), new Change(6, "126.00")),
           new Code("SPRING10", PromoCodeSource.MANUAL, PromoCodeStatus.INVALID, null)),
-      new Sample("Waxed Canvas Tote", "harbor-goods", "canvas-tote", "70.00",
+      new Sample(SHOPIFY, "Waxed Canvas Tote", "harbor-goods", "canvas-tote", "70.00",
           List.of(new Change(30, "89.00"), new Change(15, "79.00"), new Change(5, "85.00")),
-          new Code("FREESHIP", PromoCodeSource.MANUAL, PromoCodeStatus.NOT_APPLICABLE, null)));
+          new Code("FREESHIP", PromoCodeSource.MANUAL, PromoCodeStatus.NOT_APPLICABLE, null)),
+      new Sample(WOOCOMMERCE, "Insulated Water Bottle (32 oz)", "trailhead-outfitters", "water-bottle", "28.00",
+          List.of(new Change(30, "34.00"), new Change(14, "32.00"), new Change(3, "29.50")),
+          null));
 
   private final WatchedItemRepository items;
   private final PriceCheckRepository priceChecks;
@@ -65,13 +72,7 @@ public class DemoData {
   }
 
   private void add(AppUser user, Sample sample, Instant now) {
-    WatchedItem item = items.save(new WatchedItem(
-        StorePlatform.SHOPIFY,
-        sample.store() + ".myshopify.com",
-        "gid://shopify/ProductVariant/demo-" + sample.slug(),
-        sample.name(),
-        new BigDecimal(sample.target()),
-        "https://" + sample.store() + ".example/products/" + sample.slug()));
+    WatchedItem item = items.save(itemFor(sample));
     item.setOwner(user);
 
     // One check a day, at the price in effect that day.
@@ -95,6 +96,20 @@ public class DemoData {
       }
     }
     item.setAlerted(item.getEffectivePrice().compareTo(item.getTargetPrice()) <= 0);
+  }
+
+  /** Mimics what each platform's resolver saves. */
+  private static WatchedItem itemFor(Sample sample) {
+    String site = "https://" + sample.store() + ".example";
+    BigDecimal target = new BigDecimal(sample.target());
+    return switch (sample.platform()) {
+      case SHOPIFY -> new WatchedItem(SHOPIFY, sample.store() + ".myshopify.com",
+          "gid://shopify/ProductVariant/demo-" + sample.slug(), sample.name(), target,
+          site + "/products/" + sample.slug());
+      case WOOCOMMERCE -> new WatchedItem(WOOCOMMERCE, sample.store() + ".example",
+          "demo-" + sample.slug(), sample.name(), target,
+          site + "/product/" + sample.slug() + "/");
+    };
   }
 
   private static BigDecimal priceOn(Sample sample, int daysAgo) {

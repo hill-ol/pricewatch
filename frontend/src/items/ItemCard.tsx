@@ -19,6 +19,7 @@ import { Notice } from '../ui/Notice'
 import './ItemCard.css'
 import { ArrowDownIcon, TrashIcon } from '@phosphor-icons/react'
 import ProductLink from './ProductLink'
+import { productLabel } from './platform'
 
 type Props = {
     item: WatchedItem
@@ -43,7 +44,6 @@ function ItemCard({ item, onOpen, onDelete }: Props) {
     const price = currentPrice(item)
     const withCode = usesCode(item)
     const status = itemStatus(item)
-    const variantNumber = item.productRef.split('/').pop()
 
     // Celebrate once per drop: when this card reaches its target at a price it hasn't celebrated yet.
     // The "adjust state while rendering" pattern reacts to the key changing without an extra effect pass.
@@ -117,7 +117,7 @@ function ItemCard({ item, onOpen, onDelete }: Props) {
 
             <div className="item-card__meta">
                 <span className="item-card__store">{shopDomain(item)}</span>
-                <span>Variant #{variantNumber}</span>
+                <span>{productLabel(item)}</span>
             </div>
 
             <Card variant="inset" className="item-card__prices">

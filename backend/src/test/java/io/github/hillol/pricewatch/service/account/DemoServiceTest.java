@@ -59,6 +59,12 @@ class DemoServiceTest {
     assertThat(pourOver.getBestCode()).isEqualTo("WELCOME15");
     assertThat(pourOver.getEffectivePrice()).isEqualByComparingTo("61.20");
     assertThat(pourOver.isAlerted()).isFalse();
+
+    WatchedItem bottle = owned.getLast();
+    assertThat(bottle.getPlatform()).isEqualTo(StorePlatform.WOOCOMMERCE);
+    assertThat(bottle.getProductRef()).isEqualTo("demo-water-bottle");
+    assertThat(bottle.getProductUrl()).isEqualTo("https://trailhead-outfitters.example/product/water-bottle/");
+    assertThat(bottle.getBestCode()).isNull();
   }
 
   @Test

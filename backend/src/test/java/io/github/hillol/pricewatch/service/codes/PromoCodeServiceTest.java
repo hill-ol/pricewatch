@@ -41,6 +41,14 @@ class PromoCodeServiceTest {
     when(codes.findByWatchedItemAndCode(any(), any())).thenReturn(Optional.empty());
   }
 
+  private static WatchedItem wooItem() {
+    WatchedItem item = new WatchedItem(
+        StorePlatform.WOOCOMMERCE, "shop.example.com", "101", "Bottle", new BigDecimal("20"),
+        "https://shop.example.com/product/bottle/");
+    ReflectionTestUtils.setField(item, "id", 2L);
+    return item;
+  }
+
   private void givenCheck(String code, String regular, String discounted) {
     when(verifier.check(STORE, VARIANT, code))
         .thenReturn(new CodeCheck(true, true, new BigDecimal(regular), new BigDecimal(discounted)));
@@ -60,6 +68,25 @@ class PromoCodeServiceTest {
 
     assertThat(service.offer(1L, "FREESHIP", PromoCodeSource.EMAIL)).isFalse();
     verify(codes, never()).save(any());
+  }
+
+  @Test
+  void addingACodeToAPlatformWithoutCodesIsRefusedWithoutCallingTheStore() {
+    when(items.findByIdAndOwnerId(2L, 7L)).thenReturn(Optional.of(wooItem()));
+
+    assertThatThrownBy(() -> service.add(7, 2, "HOLIDAY35"))
+        .isInstanceOf(CodesUnsupportedException.class)
+        .hasMessage("Discount codes work only on Shopify stores.");
+    verifyNoInteractions(verifier);
+    verify(codes, never()).save(any());
+  }
+
+  @Test
+  void emailCodesSkipPlatformsWithoutCodesQuietly() {
+    when(items.findById(2L)).thenReturn(Optional.of(wooItem()));
+
+    assertThat(service.offer(2L, "HOLIDAY35", PromoCodeSource.EMAIL)).isFalse();
+    verifyNoInteractions(verifier);
   }
 
   @Test

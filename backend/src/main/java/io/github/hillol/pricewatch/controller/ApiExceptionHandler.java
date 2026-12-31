@@ -3,6 +3,7 @@ package io.github.hillol.pricewatch.controller;
 import io.github.hillol.pricewatch.service.ItemLimitException;
 import io.github.hillol.pricewatch.service.ItemNotFoundException;
 import io.github.hillol.pricewatch.service.account.DemoLimitException;
+import io.github.hillol.pricewatch.service.codes.CodesUnsupportedException;
 import io.github.hillol.pricewatch.service.store.PriceFetchException;
 import io.github.hillol.pricewatch.service.store.UnsupportedLinkException;
 import java.util.LinkedHashMap;
@@ -61,6 +62,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   @ExceptionHandler(DemoLimitException.class)
   public ProblemDetail handleDemoLimit(DemoLimitException ex) {
     return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+  }
+
+  @ExceptionHandler(CodesUnsupportedException.class)
+  public ProblemDetail handleCodesUnsupported(CodesUnsupportedException ex) {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
   }
 
   /** Shaped like a validation error, so the form shows the message under the URL field. */

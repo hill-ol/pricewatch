@@ -46,7 +46,7 @@ export default function SignIn({ refusal, unreachable, onRetry, onDemoStarted }:
             <Card className="sign-in__card">
                 <LogoMark size="lg" />
                 <h1>PriceWatch</h1>
-                <p>Watch prices on Shopify stores and get an email when one drops to your target.</p>
+                <p>Watch prices on Shopify and WooCommerce stores and get an email when one drops to your target.</p>
                 {unreachable ? (
                     <>
                         <Notice tone="danger">Couldn't reach the server. Make sure the backend is running, then try again.</Notice>
