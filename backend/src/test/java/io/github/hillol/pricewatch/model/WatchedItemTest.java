@@ -62,6 +62,18 @@ class WatchedItemTest {
   }
 
   @Test
+  void theFirstRecordedPriceStaysTheStartingPoint() {
+    WatchedItem item = TestData.item().build();
+
+    item.recordPrice(new BigDecimal("100.00"));
+    item.recordPrice(new BigDecimal("90.00"));
+    item.recordPrice(new BigDecimal("95.00"));
+
+    assertThat(item.getFirstPrice()).isEqualByComparingTo("100.00");
+    assertThat(item.getLastPrice()).isEqualByComparingTo("95.00");
+  }
+
+  @Test
   void updatingBeforeFirstCheckJustChangesTarget() {
     WatchedItem item = item("100.00", null, false);
 

@@ -89,7 +89,7 @@ class WatchedItemControllerTest {
         });
     when(priceChecks.recordFirstPrice(any(), any())).thenAnswer(inv -> {
       WatchedItem item = inv.getArgument(0);
-      item.setLastPrice(inv.getArgument(1));
+      item.recordPrice(inv.getArgument(1));
       return item;
     });
   }

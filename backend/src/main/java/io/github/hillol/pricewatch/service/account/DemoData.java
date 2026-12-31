@@ -77,13 +77,12 @@ public class DemoData {
 
     // One check a day, at the price in effect that day.
     List<PriceCheck> checks = new ArrayList<>();
-    BigDecimal price = null;
     for (int day = HISTORY_DAYS; day >= 0; day--) {
-      price = priceOn(sample, day);
+      BigDecimal price = priceOn(sample, day);
       checks.add(new PriceCheck(item, price, now.minus(Duration.ofDays(day))));
+      item.recordPrice(price);
     }
     priceChecks.saveAll(checks);
-    item.setLastPrice(price);
 
     Code code = sample.code();
     if (code != null) {

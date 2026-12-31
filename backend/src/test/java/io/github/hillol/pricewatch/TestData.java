@@ -111,7 +111,7 @@ public final class TestData {
     public WatchedItem build() {
       WatchedItem item = new WatchedItem(platform, storeDomain, productRef, name, new BigDecimal(target), productUrl);
       if (lastPrice != null) {
-        item.setLastPrice(new BigDecimal(lastPrice));
+        item.recordPrice(new BigDecimal(lastPrice));
       }
       if (bestCode != null) {
         item.setBestCode(bestCode, new BigDecimal(bestCodePrice));

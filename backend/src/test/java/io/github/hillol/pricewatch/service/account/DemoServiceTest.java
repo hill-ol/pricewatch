@@ -52,6 +52,7 @@ class DemoServiceTest {
     assertThat(priceChecks.findByWatchedItemOrderByCheckedAtAsc(owned.getFirst())).hasSize(DemoData.HISTORY_DAYS + 1);
 
     WatchedItem blanket = owned.get(0);
+    assertThat(blanket.getFirstPrice()).isEqualByComparingTo("168.00");
     assertThat(blanket.getLastPrice()).isEqualByComparingTo("118.00");
     assertThat(blanket.isAlerted()).isTrue();
 

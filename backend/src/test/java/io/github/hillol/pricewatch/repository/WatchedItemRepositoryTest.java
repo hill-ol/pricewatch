@@ -40,7 +40,7 @@ class WatchedItemRepositoryTest {
     entityManager.clear();
 
     // ...so the price check's save must fail instead of reverting the target to 100.
-    staleCopy.setLastPrice(new BigDecimal("90.00"));
+    staleCopy.recordPrice(new BigDecimal("90.00"));
     assertThatThrownBy(() -> repository.saveAndFlush(staleCopy))
         .isInstanceOf(ObjectOptimisticLockingFailureException.class);
 

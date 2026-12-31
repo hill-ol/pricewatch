@@ -83,7 +83,7 @@ public class PriceCheckService {
     WatchedItem item = current.get();
 
     priceCheckRepository.save(new PriceCheck(item, price, Instant.now()));
-    item.setLastPrice(price);
+    item.recordPrice(price);
     promoCodes.applyBestCode(item);
     handleAlert(item, item.getEffectivePrice());
     watchedItemRepository.save(item);

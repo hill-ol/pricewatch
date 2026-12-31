@@ -39,6 +39,9 @@ public class WatchedItem {
 
   private BigDecimal targetPrice;
 
+  /** Set by the first check and never changed, so it stays the starting point. */
+  private BigDecimal firstPrice;
+
   private BigDecimal lastPrice;
 
   private boolean alerted;
@@ -115,12 +118,19 @@ public class WatchedItem {
     }
   }
 
+  public BigDecimal getFirstPrice() {
+    return firstPrice;
+  }
+
   public BigDecimal getLastPrice() {
     return lastPrice;
   }
 
-  public void setLastPrice(BigDecimal lastPrice) {
-    this.lastPrice = lastPrice;
+  public void recordPrice(BigDecimal price) {
+    if (firstPrice == null) {
+      firstPrice = price;
+    }
+    lastPrice = price;
   }
 
   public String getBestCode() {
