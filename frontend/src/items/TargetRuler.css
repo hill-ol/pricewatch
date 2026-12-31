@@ -1,0 +1,72 @@
+.target-ruler {
+    position: relative;
+    padding: 22px 0;
+}
+
+/* Baseline, minor ticks every 5% and major ticks every 25%, all drawn as backgrounds. */
+.target-ruler__track {
+    position: relative;
+    height: 24px;
+    background:
+        linear-gradient(var(--color-border), var(--color-border)) 0 12px / 100% 1px no-repeat,
+        repeating-linear-gradient(to right, var(--color-text-muted) 0 1px, transparent 1px 5%) 0 12px / 100% 4px no-repeat,
+        repeating-linear-gradient(to right, var(--color-text-muted) 0 1px, transparent 1px 25%) 0 12px / 100% 7px no-repeat;
+}
+
+.target-ruler__done,
+.target-ruler__left {
+    position: absolute;
+    top: 12px;
+    transform: translateY(-50%);
+}
+
+.target-ruler__done {
+    height: 4px;
+    background: var(--color-text);
+}
+
+.target-ruler__left {
+    border-top: 2px dashed var(--color-text-muted);
+}
+
+.target-ruler__target {
+    position: absolute;
+    top: 2px;
+    width: 2px;
+    height: 20px;
+    background: var(--color-accent);
+    transform: translateX(-50%);
+}
+
+.target-ruler__dot {
+    position: absolute;
+    top: 12px;
+    width: 11px;
+    height: 11px;
+    border: 2px solid var(--color-surface);
+    border-radius: 50%;
+    background: var(--color-text);
+    transform: translate(-50%, -50%);
+}
+
+.target-ruler--deal .target-ruler__done,
+.target-ruler--deal .target-ruler__dot {
+    background: var(--color-accent);
+}
+
+.target-ruler__label {
+    position: absolute;
+    font-size: 13px;
+    white-space: nowrap;
+    color: var(--color-text-muted);
+}
+
+.target-ruler__label--target {
+    top: 0;
+    font-weight: 600;
+    color: var(--color-accent-text);
+}
+
+.target-ruler__label--from {
+    bottom: 0;
+}

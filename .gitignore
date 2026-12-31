@@ -12,3 +12,6 @@ Thumbs.db
 
 # Database dumps, if the production stack is ever run from deploy/
 deploy/backups/
+
+# Dependencies, in any folder
+node_modules/

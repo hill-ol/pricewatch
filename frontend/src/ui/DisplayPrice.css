@@ -1,0 +1,17 @@
+.display-price {
+    font-family: var(--font-heading);
+    font-weight: var(--font-weight-display);
+    letter-spacing: var(--letter-spacing-display);
+    line-height: 1;
+    white-space: nowrap;
+}
+
+/* The raised "$" and cents. In em, so they scale with whatever size the parent sets. */
+.display-price__minor {
+    position: relative;
+    top: 0.14em;
+    margin-inline: 0.03em;
+    font-size: 0.42em;
+    line-height: 1;
+    vertical-align: top;
+}
