@@ -2,8 +2,9 @@ export type WatchedItem = {
     id: number
     name: string
     productUrl: string
+    platform: 'SHOPIFY' | 'WOOCOMMERCE'
     storeDomain: string
-    variantId: string
+    productRef: string
     targetPrice: number
     lastPrice: number | null
     alerted: boolean

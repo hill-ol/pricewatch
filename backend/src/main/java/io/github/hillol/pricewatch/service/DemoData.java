@@ -5,6 +5,7 @@ import io.github.hillol.pricewatch.model.PriceCheck;
 import io.github.hillol.pricewatch.model.PromoCode;
 import io.github.hillol.pricewatch.model.PromoCodeSource;
 import io.github.hillol.pricewatch.model.PromoCodeStatus;
+import io.github.hillol.pricewatch.model.StorePlatform;
 import io.github.hillol.pricewatch.model.WatchedItem;
 import io.github.hillol.pricewatch.repository.PriceCheckRepository;
 import io.github.hillol.pricewatch.repository.PromoCodeRepository;
@@ -65,6 +66,7 @@ public class DemoData {
 
   private void add(AppUser user, Sample sample, Instant now) {
     WatchedItem item = items.save(new WatchedItem(
+        StorePlatform.SHOPIFY,
         sample.store() + ".myshopify.com",
         "gid://shopify/ProductVariant/demo-" + sample.slug(),
         sample.name(),

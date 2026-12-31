@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.hillol.pricewatch.TestcontainersConfiguration;
 import io.github.hillol.pricewatch.model.AppUser;
+import io.github.hillol.pricewatch.model.StorePlatform;
 import io.github.hillol.pricewatch.model.WatchedItem;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -25,7 +26,7 @@ class WatchedItemRepositoryTest {
 
   private static WatchedItem blanket() {
     return new WatchedItem(
-        "example.myshopify.com", "gid://shopify/ProductVariant/1", "Blanket",
+        StorePlatform.SHOPIFY, "example.myshopify.com", "gid://shopify/ProductVariant/1", "Blanket",
         new BigDecimal("100.00"), "https://example.com/p");
   }
 

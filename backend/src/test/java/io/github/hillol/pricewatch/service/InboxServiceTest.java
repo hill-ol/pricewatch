@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 
 import io.github.hillol.pricewatch.model.InboxMessage;
 import io.github.hillol.pricewatch.model.PromoCodeSource;
+import io.github.hillol.pricewatch.model.StorePlatform;
 import io.github.hillol.pricewatch.model.WatchedItem;
 import io.github.hillol.pricewatch.repository.InboxMessageRepository;
 import io.github.hillol.pricewatch.repository.WatchedItemRepository;
@@ -44,7 +45,8 @@ class InboxServiceTest {
   }
 
   private static WatchedItem item(long id, String storeDomain) {
-    WatchedItem item = new WatchedItem(storeDomain, "gid://shopify/ProductVariant/" + id, "Item " + id,
+    WatchedItem item = new WatchedItem(
+        StorePlatform.SHOPIFY, storeDomain, "gid://shopify/ProductVariant/" + id, "Item " + id,
         new BigDecimal("250"), "https://" + storeDomain + "/products/x");
     ReflectionTestUtils.setField(item, "id", id);
     return item;

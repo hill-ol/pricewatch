@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import io.github.hillol.pricewatch.TestcontainersConfiguration;
 import io.github.hillol.pricewatch.model.AppUser;
 import io.github.hillol.pricewatch.model.PriceCheck;
+import io.github.hillol.pricewatch.model.StorePlatform;
 import io.github.hillol.pricewatch.model.WatchedItem;
 import io.github.hillol.pricewatch.repository.AppUserRepository;
 import io.github.hillol.pricewatch.repository.PriceCheckRepository;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
 /** Runs the service against a real Postgres, so queries and cascades are exercised. */
@@ -27,6 +29,7 @@ class WatchedItemServiceTest {
   @Autowired private WatchedItemRepository items;
   @Autowired private PriceCheckRepository priceChecks;
   @Autowired private AppUserRepository users;
+  @Autowired private TestEntityManager entityManager;
 
   private long me;
   private long someoneElse;
@@ -37,10 +40,12 @@ class WatchedItemServiceTest {
     someoneElse = users.save(new AppUser("google", "other", "other@example.com", "Other", null, Instant.now())).getId();
   }
 
+  private static final ResolvedProduct BLANKET = new ResolvedProduct(
+      StorePlatform.SHOPIFY, "example.myshopify.com", "gid://shopify/ProductVariant/1",
+      "https://example.com/p", new BigDecimal("120.00"));
+
   private WatchedItem createBlanket(long userId, String name, String targetPrice) {
-    return service.create(
-        userId, "example.myshopify.com", "gid://shopify/ProductVariant/1", name,
-        new BigDecimal(targetPrice), "https://example.com/p");
+    return service.create(userId, BLANKET, name, new BigDecimal(targetPrice));
   }
 
   private WatchedItem createBlanket(String name, String targetPrice) {
@@ -57,6 +62,21 @@ class WatchedItemServiceTest {
 
     assertThat(created.getId()).isNotNull();
     assertThat(items.findById(created.getId()).orElseThrow().getOwner().getId()).isEqualTo(me);
+  }
+
+  @Test
+  void savesThePlatformAndProductRef() {
+    ResolvedProduct bottle = new ResolvedProduct(StorePlatform.WOOCOMMERCE, "shop.example.com", "929988",
+        "https://shop.example.com/product/bottle/", new BigDecimal("18.99"));
+
+    long id = service.create(me, bottle, "Bottle", new BigDecimal("15.00")).getId();
+    // Without clearing, findById returns the cached object instead of reading the columns back.
+    entityManager.flush();
+    entityManager.clear();
+
+    WatchedItem saved = items.findById(id).orElseThrow();
+    assertThat(saved.getPlatform()).isEqualTo(StorePlatform.WOOCOMMERCE);
+    assertThat(saved.getProductRef()).isEqualTo("929988");
   }
 
   @Test

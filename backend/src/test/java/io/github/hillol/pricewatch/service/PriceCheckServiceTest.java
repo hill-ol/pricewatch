@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import io.github.hillol.pricewatch.model.AppUser;
 import io.github.hillol.pricewatch.model.PriceCheck;
+import io.github.hillol.pricewatch.model.StorePlatform;
 import io.github.hillol.pricewatch.model.WatchedItem;
 import io.github.hillol.pricewatch.repository.PriceCheckRepository;
 import io.github.hillol.pricewatch.repository.WatchedItemRepository;
@@ -20,9 +21,9 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -33,15 +34,25 @@ class PriceCheckServiceTest {
   @Mock private WatchedItemRepository watchedItemRepository;
   @Mock private PriceCheckRepository priceCheckRepository;
   @Mock private PriceSource priceSource;
+  @Mock private PriceSource wooSource;
   @Mock private Notifier notifier;
   @Mock private PromoCodeService promoCodes;
 
-  @InjectMocks private PriceCheckService service;
+  private PriceCheckService service;
+
+  @BeforeEach
+  void setUp() {
+    when(priceSource.platform()).thenReturn(StorePlatform.SHOPIFY);
+    when(wooSource.platform()).thenReturn(StorePlatform.WOOCOMMERCE);
+    service = new PriceCheckService(watchedItemRepository, priceCheckRepository,
+        new PriceSources(List.of(priceSource, wooSource)), notifier, promoCodes);
+  }
 
   private static final AtomicLong ids = new AtomicLong();
 
   private static WatchedItem item(String name, String targetPrice) {
     WatchedItem item = new WatchedItem(
+        StorePlatform.SHOPIFY,
         "example.myshopify.com",
         "gid://shopify/ProductVariant/" + name,
         name,
@@ -64,7 +75,7 @@ class PriceCheckServiceTest {
   }
 
   private void givenCurrentPrice(WatchedItem item, String price) {
-    when(priceSource.fetchPrice(item.getStoreDomain(), item.getVariantId()))
+    when(priceSource.fetchPrice(item.getStoreDomain(), item.getProductRef()))
         .thenReturn(new BigDecimal(price));
   }
 
@@ -77,7 +88,22 @@ class PriceCheckServiceTest {
 
     assertThat(checked.getLastPrice()).isEqualByComparingTo("90.00");
     verify(notifier).sendPriceDrop("blanket@example.com", item, new BigDecimal("90.00"));
-    verifyNoInteractions(priceSource);
+    verify(priceSource, never()).fetchPrice(any(), any());
+  }
+
+  @Test
+  void asksEachItemsOwnPlatformForItsPrice() {
+    WatchedItem woo = new WatchedItem(
+        StorePlatform.WOOCOMMERCE, "shop.example.com", "929988", "Bottle",
+        new BigDecimal("20.00"), "https://shop.example.com/product/bottle/");
+    ReflectionTestUtils.setField(woo, "id", ids.incrementAndGet());
+    givenWatched(woo);
+    when(wooSource.fetchPrice("shop.example.com", "929988")).thenReturn(new BigDecimal("18.99"));
+
+    service.checkAll();
+
+    assertThat(woo.getLastPrice()).isEqualByComparingTo("18.99");
+    verify(priceSource, never()).fetchPrice(any(), any());
   }
 
   @Test
@@ -165,7 +191,7 @@ class PriceCheckServiceTest {
     WatchedItem broken = item("broken", "100.00");
     WatchedItem working = item("working", "100.00");
     givenWatched(broken, working);
-    when(priceSource.fetchPrice(broken.getStoreDomain(), broken.getVariantId()))
+    when(priceSource.fetchPrice(broken.getStoreDomain(), broken.getProductRef()))
         .thenThrow(new PriceFetchException("store is down"));
     givenCurrentPrice(working, "90.00");
 

@@ -2,7 +2,6 @@ package io.github.hillol.pricewatch.service;
 
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -12,24 +11,22 @@ import org.springframework.stereotype.Component;
 @Component
 public class ProductResolver {
 
-  /**
-   * The server calls this host, so only a plain public hostname is allowed.
-   */
+  /** Server calls this host, so only a plain public hostname is allowed. */
   private static final Pattern PUBLIC_HOST =
       Pattern.compile("([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}");
 
-  /** The product_url column's size. */
+  /** product_url column's size. */
   static final int MAX_SAVED_URL = 255;
 
-  private final List<PriceSource> sources;
+  private final PriceSources sources;
 
-  public ProductResolver(List<PriceSource> sources) {
+  public ProductResolver(PriceSources sources) {
     this.sources = sources;
   }
 
   public ResolvedProduct resolve(String productUrl) {
     StoreLink link = vet(productUrl);
-    for (PriceSource source : sources) {
+    for (PriceSource source : sources.all()) {
       Optional<ResolvedProduct> product = source.resolve(link);
       if (product.isPresent()) {
         if (product.get().productUrl().length() > MAX_SAVED_URL) {

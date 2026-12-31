@@ -1,5 +1,6 @@
 package io.github.hillol.pricewatch.service;
 
+import io.github.hillol.pricewatch.model.StorePlatform;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
@@ -46,9 +47,14 @@ public class ShopifyPriceSource implements PriceSource {
     this.storefront = storefront;
   }
 
-  /** For tests: a price source that sends its requests through the given RestClient. */
+  /** For tests, with a mock RestClient. */
   ShopifyPriceSource(RestClient restClient, String apiVersion) {
     this(new ShopifyStorefrontClient(restClient, apiVersion));
+  }
+
+  @Override
+  public StorePlatform platform() {
+    return StorePlatform.SHOPIFY;
   }
 
   @Override
@@ -71,10 +77,10 @@ public class ShopifyPriceSource implements PriceSource {
   }
 
   @Override
-  public BigDecimal fetchPrice(String storeDomain, String variantId) {
-    BigDecimal price = price(storeDomain, variantId);
+  public BigDecimal fetchPrice(String storeDomain, String productRef) {
+    BigDecimal price = price(storeDomain, productRef);
     if (price == null) {
-      throw new PriceFetchException("No price found for " + variantId + " on " + storeDomain);
+      throw new PriceFetchException("No price found for " + productRef + " on " + storeDomain);
     }
     return price;
   }
@@ -90,7 +96,8 @@ public class ShopifyPriceSource implements PriceSource {
       throw new UnsupportedLinkException(
           "points to a variant this store doesn't have. Pick the option again and copy the new URL.");
     }
-    return new ResolvedProduct(storeDomain, variantId, cleanUrl(storeDomain, handle, variantId), price);
+    return new ResolvedProduct(
+        StorePlatform.SHOPIFY, storeDomain, variantId, cleanUrl(storeDomain, handle, variantId), price);
   }
 
   private ResolvedProduct onlyVariant(String storeDomain, Handle handle) {
@@ -109,7 +116,13 @@ public class ShopifyPriceSource implements PriceSource {
       throw new PriceFetchException("No price found for " + handle.decoded() + " on " + storeDomain);
     }
     String variantId = only.path("id").asString();
-    return new ResolvedProduct(storeDomain, variantId, cleanUrl(storeDomain, handle, variantId), price);
+    return new ResolvedProduct(
+        StorePlatform.SHOPIFY, storeDomain, variantId, cleanUrl(storeDomain, handle, variantId), price);
+  }
+
+  private BigDecimal price(String storeDomain, String variantId) {
+    return ShopifyStorefrontClient.amount(
+        storefront.execute(storeDomain, VARIANT_PRICE, Map.of("id", variantId)).path("node").path("price"));
   }
 
   /** Every Shopify store serves /products/handle, so prefixes and tracking parameters can go. */
@@ -122,10 +135,5 @@ public class ShopifyPriceSource implements PriceSource {
     String decoded() {
       return UriUtils.decode(raw, StandardCharsets.UTF_8);
     }
-  }
-
-  private BigDecimal price(String storeDomain, String variantId) {
-    return ShopifyStorefrontClient.amount(
-        storefront.execute(storeDomain, VARIANT_PRICE, Map.of("id", variantId)).path("node").path("price"));
   }
 }

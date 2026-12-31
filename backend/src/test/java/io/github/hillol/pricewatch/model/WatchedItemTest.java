@@ -9,7 +9,7 @@ class WatchedItemTest {
 
   private static WatchedItem item(String target, String lastPrice, boolean alerted) {
     WatchedItem item = new WatchedItem(
-        "example.myshopify.com", "gid://shopify/ProductVariant/1", "Blanket",
+        StorePlatform.SHOPIFY, "example.myshopify.com", "gid://shopify/ProductVariant/1", "Blanket",
         new BigDecimal(target), "https://example.com/p");
     if (lastPrice != null) item.setLastPrice(new BigDecimal(lastPrice));
     item.setAlerted(alerted);

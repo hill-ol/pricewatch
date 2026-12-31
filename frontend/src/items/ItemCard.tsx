@@ -43,7 +43,7 @@ function ItemCard({ item, onOpen, onDelete }: Props) {
     const price = currentPrice(item)
     const withCode = usesCode(item)
     const status = itemStatus(item)
-    const variantNumber = item.variantId.split('/').pop()
+    const variantNumber = item.productRef.split('/').pop()
 
     // Celebrate once per drop: when this card reaches its target at a price it hasn't celebrated yet.
     // The "adjust state while rendering" pattern reacts to the key changing without an extra effect pass.

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
+import io.github.hillol.pricewatch.model.StorePlatform;
 import io.github.hillol.pricewatch.model.WatchedItem;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
@@ -18,7 +19,7 @@ class EmailNotifierTest {
     JavaMailSender mailSender = mock(JavaMailSender.class);
     EmailNotifier notifier = new EmailNotifier(mailSender, "from@example.com");
     WatchedItem item = new WatchedItem(
-        "example.myshopify.com",
+        StorePlatform.SHOPIFY, "example.myshopify.com",
         "gid://shopify/ProductVariant/123",
         "Antique Ivory (Large)",
         new BigDecimal("350.00"),

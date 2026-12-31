@@ -13,11 +13,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Everything the app can do to watched items, always for one user: another person's item is
- * treated as missing. Knows nothing about HTTP: it throws {@link ItemNotFoundException} rather
- * than picking a status code, and the controller decides how that looks to a client.
- */
+/** Watched-item operations for one user, where another person's item counts as missing. */
 @Service
 public class WatchedItemService {
 
@@ -45,19 +41,19 @@ public class WatchedItemService {
   }
 
   @Transactional
-  public WatchedItem create(
-      long userId, String storeDomain, String variantId, String name, BigDecimal targetPrice, String productUrl) {
+  public WatchedItem create(long userId, ResolvedProduct product, String name, BigDecimal targetPrice) {
     AppUser owner = users.getReferenceById(userId);
     int limit = owner.isDemo() ? MAX_ITEMS_PER_DEMO : MAX_ITEMS_PER_USER;
     if (items.countByOwnerId(userId) >= limit) {
       throw new ItemLimitException(limit);
     }
-    WatchedItem item = new WatchedItem(storeDomain, variantId, name, targetPrice, productUrl);
+    WatchedItem item = new WatchedItem(
+        product.platform(), product.storeDomain(), product.productRef(), name, targetPrice,
+        product.productUrl());
     item.setOwner(owner);
     return items.save(item);
   }
 
-  /** See {@link WatchedItem#updateTargetPrice} for how this re-arms the alert. */
   @Transactional
   public WatchedItem updateTargetPrice(long userId, long id, BigDecimal newTarget) {
     WatchedItem item = find(userId, id);

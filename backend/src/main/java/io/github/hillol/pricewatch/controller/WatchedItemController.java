@@ -27,7 +27,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** HTTP in and out: validates requests and calls {@link WatchedItemService}. Errors: ApiExceptionHandler. */
+/** Errors become responses in {@link ApiExceptionHandler}. */
 @RestController
 @RequestMapping("/items")
 public class WatchedItemController {
@@ -53,9 +53,7 @@ public class WatchedItemController {
   public WatchedItem create(@AuthenticationPrincipal SignedInUser user, @Valid @RequestBody CreateItemRequest request) {
     // Resolved outside create's transaction, so a slow store never holds a database connection.
     ResolvedProduct product = products.resolve(request.productUrl());
-    WatchedItem item = service.create(
-        user.getUserId(), product.storeDomain(), product.productId(),
-        request.name(), request.targetPrice(), product.productUrl());
+    WatchedItem item = service.create(user.getUserId(), product, request.name(), request.targetPrice());
     return priceChecks.recordFirstPrice(item, product.price());
   }
 
@@ -79,10 +77,7 @@ public class WatchedItemController {
     service.delete(user.getUserId(), id);
   }
 
-  /**
-   * Only http(s) links, which blocks "javascript:" links. productUrl may be long because only
-   * its cleaned-up form is saved. name's limit matches its column, so long input is a 400, not a 500.
-   */
+  /** Sizes match the columns, except productUrl, which is saved in its shorter clean form. Only http(s) links pass, which blocks "javascript:" links. */
   public record CreateItemRequest(
       @NotBlank
       @Size(max = 255)

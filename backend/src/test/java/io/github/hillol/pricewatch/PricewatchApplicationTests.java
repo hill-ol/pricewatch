@@ -16,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import io.github.hillol.pricewatch.model.AppUser;
+import io.github.hillol.pricewatch.model.StorePlatform;
 import io.github.hillol.pricewatch.model.WatchedItem;
 import io.github.hillol.pricewatch.repository.AppUserRepository;
 import io.github.hillol.pricewatch.repository.WatchedItemRepository;
@@ -191,7 +192,8 @@ class PricewatchApplicationTests {
   void peopleOnlySeeTheirOwnItems() throws Exception {
     AppUser owner = newUser();
     AppUser other = newUser();
-    WatchedItem item = new WatchedItem("example.myshopify.com", "gid://shopify/ProductVariant/1", "Blanket",
+    WatchedItem item = new WatchedItem(
+        StorePlatform.SHOPIFY, "example.myshopify.com", "gid://shopify/ProductVariant/1", "Blanket",
         new BigDecimal("100.00"), "https://example.com/p");
     item.setOwner(owner);
     long id = items.save(item).getId();

@@ -3,6 +3,7 @@ package io.github.hillol.pricewatch.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.hillol.pricewatch.model.StorePlatform;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,10 +20,17 @@ class ProductResolverTest {
   /** A source that answers with the given function and remembers every link it was handed. */
   private static final class FakeSource implements PriceSource {
     final List<StoreLink> seen = new ArrayList<>();
+    private final StorePlatform platform;
     private final Function<StoreLink, Optional<ResolvedProduct>> answer;
 
-    FakeSource(Function<StoreLink, Optional<ResolvedProduct>> answer) {
+    FakeSource(StorePlatform platform, Function<StoreLink, Optional<ResolvedProduct>> answer) {
+      this.platform = platform;
       this.answer = answer;
+    }
+
+    @Override
+    public StorePlatform platform() {
+      return platform;
     }
 
     @Override
@@ -32,23 +40,31 @@ class ProductResolverTest {
     }
 
     @Override
-    public BigDecimal fetchPrice(String storeDomain, String productId) {
+    public BigDecimal fetchPrice(String storeDomain, String productRef) {
       throw new UnsupportedOperationException();
     }
   }
 
-  private static FakeSource claiming(String productId) {
-    return new FakeSource(link -> Optional.of(new ResolvedProduct(
-        link.storeDomain(), productId, link.url().toString(), new BigDecimal("10.00"))));
+  private static FakeSource claiming(StorePlatform platform, String productRef) {
+    return new FakeSource(platform, link -> Optional.of(new ResolvedProduct(
+        platform, link.storeDomain(), productRef, link.url().toString(), new BigDecimal("10.00"))));
   }
 
-  private static FakeSource notMine() {
-    return new FakeSource(link -> Optional.empty());
+  private static FakeSource claiming(String productRef) {
+    return claiming(StorePlatform.SHOPIFY, productRef);
+  }
+
+  private static FakeSource notMine(StorePlatform platform) {
+    return new FakeSource(platform, link -> Optional.empty());
+  }
+
+  private static ProductResolver resolver(FakeSource... sources) {
+    return new ProductResolver(new PriceSources(List.of(sources)));
   }
 
   @Test
   void linkNoSourceClaimsSaysWhatPriceWatchCanTrack() {
-    ProductResolver resolver = new ProductResolver(List.of(notMine()));
+    ProductResolver resolver = resolver(notMine(StorePlatform.SHOPIFY), notMine(StorePlatform.WOOCOMMERCE));
 
     assertThatThrownBy(() -> resolver.resolve(AMAZON_LINK))
         .isInstanceOf(UnsupportedLinkException.class)
@@ -56,25 +72,33 @@ class ProductResolverTest {
   }
 
   @Test
-  void firstSourceThatClaimsTheLinkWins() {
-    FakeSource skipped = notMine();
-    FakeSource first = claiming("first");
-    FakeSource never = claiming("second");
-    ProductResolver resolver = new ProductResolver(List.of(skipped, first, never));
+  void theSourceThatClaimsTheLinkWins() {
+    FakeSource shopify = notMine(StorePlatform.SHOPIFY);
+    FakeSource woo = claiming(StorePlatform.WOOCOMMERCE, "woo");
 
-    ResolvedProduct product = resolver.resolve("https://Shop.Example.com/products/blanket");
+    ResolvedProduct product = resolver(shopify, woo).resolve("https://shop.example.com/product/bottle");
 
-    assertThat(product.productId()).isEqualTo("first");
-    assertThat(skipped.seen).hasSize(1);
-    assertThat(never.seen).isEmpty();
+    assertThat(product.productRef()).isEqualTo("woo");
+    assertThat(shopify.seen).hasSize(1);
+  }
+
+  @Test
+  void platformsAreTriedInEnumOrderWhateverOrderSpringListsThem() {
+    FakeSource woo = claiming(StorePlatform.WOOCOMMERCE, "woo");
+    FakeSource shopify = claiming(StorePlatform.SHOPIFY, "shopify");
+
+    ResolvedProduct product = resolver(woo, shopify).resolve("https://shop.example.com/products/blanket");
+
+    assertThat(product.productRef()).isEqualTo("shopify");
+    assertThat(woo.seen).isEmpty();
   }
 
   @Test
   void rejectsAProductWhoseCleanLinkStillDoesNotFitTheColumn() {
     String tooLong = "https://example.com/products/" + "x".repeat(ProductResolver.MAX_SAVED_URL);
-    FakeSource source = new FakeSource(link -> Optional.of(
-        new ResolvedProduct("example.com", "x", tooLong, new BigDecimal("10.00"))));
-    ProductResolver resolver = new ProductResolver(List.of(source));
+    FakeSource source = new FakeSource(StorePlatform.SHOPIFY, link -> Optional.of(new ResolvedProduct(
+        StorePlatform.SHOPIFY, "example.com", "x", tooLong, new BigDecimal("10.00"))));
+    ProductResolver resolver = resolver(source);
 
     assertThatThrownBy(() -> resolver.resolve("https://example.com/products/x"))
         .isInstanceOf(UnsupportedLinkException.class)
@@ -85,7 +109,7 @@ class ProductResolverTest {
   void handsSourcesALowercaseStoreDomain() {
     FakeSource source = claiming("x");
 
-    new ProductResolver(List.of(source)).resolve("https://Shop.Example.com/products/blanket");
+    resolver(source).resolve("https://Shop.Example.com/products/blanket");
 
     assertThat(source.seen.get(0).storeDomain()).isEqualTo("shop.example.com");
   }
@@ -95,7 +119,7 @@ class ProductResolverTest {
   void acceptsPublicStoreHostnames(String host) {
     FakeSource source = claiming("x");
 
-    new ProductResolver(List.of(source)).resolve("https://" + host + "/products/blanket");
+    resolver(source).resolve("https://" + host + "/products/blanket");
 
     assertThat(source.seen).hasSize(1);
   }
@@ -112,7 +136,7 @@ class ProductResolverTest {
       "https://-bad.com/products/x"})
   void rejectsHostsThatAreNotPlainPublicHostnames(String url) {
     FakeSource source = claiming("x");
-    ProductResolver resolver = new ProductResolver(List.of(source));
+    ProductResolver resolver = resolver(source);
 
     assertThatThrownBy(() -> resolver.resolve(url))
         .isInstanceOf(UnsupportedLinkException.class)
@@ -122,7 +146,7 @@ class ProductResolverTest {
 
   @Test
   void rejectsLinksThatAreNotValidUris() {
-    ProductResolver resolver = new ProductResolver(List.of(claiming("x")));
+    ProductResolver resolver = resolver(claiming("x"));
 
     assertThatThrownBy(() -> resolver.resolve("https://example.com/products/a b"))
         .isInstanceOf(UnsupportedLinkException.class)

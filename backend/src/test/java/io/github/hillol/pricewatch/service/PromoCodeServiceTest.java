@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import io.github.hillol.pricewatch.model.PromoCode;
 import io.github.hillol.pricewatch.model.PromoCodeSource;
+import io.github.hillol.pricewatch.model.StorePlatform;
 import io.github.hillol.pricewatch.model.WatchedItem;
 import io.github.hillol.pricewatch.repository.PromoCodeRepository;
 import io.github.hillol.pricewatch.repository.WatchedItemRepository;
@@ -32,7 +33,8 @@ class PromoCodeServiceTest {
 
   @BeforeEach
   void setUp() {
-    WatchedItem item = new WatchedItem(STORE, VARIANT, "Blanket", new BigDecimal("200"), "https://x/products/b");
+    WatchedItem item = new WatchedItem(
+        StorePlatform.SHOPIFY, STORE, VARIANT, "Blanket", new BigDecimal("200"), "https://x/products/b");
     ReflectionTestUtils.setField(item, "id", 1L);
     when(items.findById(1L)).thenReturn(Optional.of(item));
     when(codes.findByWatchedItemAndCode(any(), any())).thenReturn(Optional.empty());

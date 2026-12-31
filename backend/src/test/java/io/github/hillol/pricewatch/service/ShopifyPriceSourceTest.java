@@ -12,6 +12,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withTooManyRequests;
 
 import com.sun.net.httpserver.HttpServer;
+import io.github.hillol.pricewatch.model.StorePlatform;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.net.InetSocketAddress;
@@ -129,7 +130,7 @@ class ShopifyPriceSourceTest {
             """));
 
     assertThat(priceSource.resolve(link(pathAndQuery)))
-        .contains(new ResolvedProduct(STORE, VARIANT, CLEAN_URL, new BigDecimal("325.0")));
+        .contains(new ResolvedProduct(StorePlatform.SHOPIFY, STORE, VARIANT, CLEAN_URL, new BigDecimal("325.0")));
   }
 
   @Test
@@ -172,7 +173,7 @@ class ShopifyPriceSourceTest {
             """));
 
     assertThat(priceSource.resolve(link("/products/blanket")))
-        .contains(new ResolvedProduct(STORE, VARIANT, CLEAN_URL, new BigDecimal("99.00")));
+        .contains(new ResolvedProduct(StorePlatform.SHOPIFY, STORE, VARIANT, CLEAN_URL, new BigDecimal("99.00")));
   }
 
   @Test

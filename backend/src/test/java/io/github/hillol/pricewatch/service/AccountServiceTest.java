@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import io.github.hillol.pricewatch.TestcontainersConfiguration;
 import io.github.hillol.pricewatch.model.AppUser;
 import io.github.hillol.pricewatch.model.Invite;
+import io.github.hillol.pricewatch.model.StorePlatform;
 import io.github.hillol.pricewatch.model.WatchedItem;
 import io.github.hillol.pricewatch.repository.AppUserRepository;
 import io.github.hillol.pricewatch.repository.InviteRepository;
@@ -76,7 +77,7 @@ class AccountServiceTest {
   @Test
   void theAdminClaimsItemsFromBeforeAccounts() {
     WatchedItem old = items.save(new WatchedItem(
-        "example.myshopify.com", "gid://shopify/ProductVariant/1", "Blanket",
+        StorePlatform.SHOPIFY, "example.myshopify.com", "gid://shopify/ProductVariant/1", "Blanket",
         new BigDecimal("100.00"), "https://example.com/p"));
 
     accounts.signIn(google("admin-id", "admin@example.com"), null);

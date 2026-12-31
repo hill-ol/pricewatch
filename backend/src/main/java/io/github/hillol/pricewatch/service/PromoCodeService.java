@@ -112,7 +112,7 @@ public class PromoCodeService {
   }
 
   private CodeCheck check(WatchedItem item, String code) {
-    return verifier.check(item.getStoreDomain(), item.getVariantId(), code);
+    return verifier.check(item.getStoreDomain(), item.getProductRef(), code);
   }
 
   private static void record(PromoCode promo, CodeCheck check) {

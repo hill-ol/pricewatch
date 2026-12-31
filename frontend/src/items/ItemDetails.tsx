@@ -148,7 +148,7 @@ function ItemDetails({ item, onClose, onUpdateTarget, onItemChange }: Props) {
                         </h2>
                         <div className="details__meta">
                             <span className="details__store">{shopDomain(item)}</span>
-                            <span>Variant #{item.variantId.split('/').pop()}</span>
+                            <span>Variant #{item.productRef.split('/').pop()}</span>
                         </div>
                     </div>
                     <IconButton

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.hillol.pricewatch.TestcontainersConfiguration;
 import io.github.hillol.pricewatch.model.AppUser;
+import io.github.hillol.pricewatch.model.StorePlatform;
 import io.github.hillol.pricewatch.model.WatchedItem;
 import io.github.hillol.pricewatch.repository.AppUserRepository;
 import io.github.hillol.pricewatch.repository.PriceCheckRepository;
@@ -76,7 +77,8 @@ class DemoServiceTest {
     AppUser old = demos.create(now.minus(DemoService.LIFETIME).minus(Duration.ofMinutes(1)));
     AppUser fresh = demos.create(now);
     AppUser person = users.save(new AppUser("google", "person-" + now, "p@example.com", "P", null, now));
-    WatchedItem kept = new WatchedItem("a.myshopify.com", "gid://shopify/ProductVariant/1", "Kept",
+    WatchedItem kept = new WatchedItem(
+        StorePlatform.SHOPIFY, "a.myshopify.com", "gid://shopify/ProductVariant/1", "Kept",
         new BigDecimal("10.00"), "https://a.example/p");
     kept.setOwner(person);
     items.save(kept);

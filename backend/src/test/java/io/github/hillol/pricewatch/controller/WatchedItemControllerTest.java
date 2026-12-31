@@ -18,6 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import io.github.hillol.pricewatch.WithSignedInUser;
 import io.github.hillol.pricewatch.model.PriceCheck;
+import io.github.hillol.pricewatch.model.StorePlatform;
 import io.github.hillol.pricewatch.model.WatchedItem;
 import io.github.hillol.pricewatch.service.ItemLimitException;
 import io.github.hillol.pricewatch.service.ItemNotFoundException;
@@ -70,23 +71,27 @@ class WatchedItemControllerTest {
       }
       """.formatted(PRODUCT_URL);
 
+  private static final ResolvedProduct RESOLVED = new ResolvedProduct(
+      StorePlatform.SHOPIFY, "example.com", "gid://shopify/ProductVariant/123", CLEAN_URL, new BigDecimal("90.00"));
+
   private static WatchedItem blanket(String targetPrice) {
     return new WatchedItem(
-        "example.myshopify.com", "gid://shopify/ProductVariant/123", "Blanket",
+        StorePlatform.SHOPIFY, "example.myshopify.com", "gid://shopify/ProductVariant/123", "Blanket",
         new BigDecimal(targetPrice), "https://example.com/products/blanket");
   }
 
   /**
    * Makes the link resolve to a Shopify variant priced at 90, service.create return an item
-   * built from whatever the controller passed in, and recording the first price set it.
+   * built from what the controller passed in, and recording the first price set it.
    */
   private void givenCreateEchoesInput() {
-    when(products.resolve(anyString())).thenReturn(new ResolvedProduct(
-        "example.com", "gid://shopify/ProductVariant/123", CLEAN_URL, new BigDecimal("90.00")));
-    when(service.create(anyLong(), anyString(), anyString(), anyString(), any(), anyString()))
-        .thenAnswer(inv -> new WatchedItem(
-            inv.getArgument(1), inv.getArgument(2), inv.getArgument(3),
-            inv.getArgument(4), inv.getArgument(5)));
+    when(products.resolve(anyString())).thenReturn(RESOLVED);
+    when(service.create(anyLong(), any(), anyString(), any()))
+        .thenAnswer(inv -> {
+          ResolvedProduct product = inv.getArgument(1);
+          return new WatchedItem(product.platform(), product.storeDomain(), product.productRef(),
+              inv.getArgument(2), inv.getArgument(3), product.productUrl());
+        });
     when(priceChecks.recordFirstPrice(any(), any())).thenAnswer(inv -> {
       WatchedItem item = inv.getArgument(0);
       item.setLastPrice(inv.getArgument(1));
@@ -117,15 +122,11 @@ class WatchedItemControllerTest {
     postJson(VALID_ITEM)
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.name").value("Blanket"))
-        .andExpect(jsonPath("$.targetPrice").value(100.00));
+        .andExpect(jsonPath("$.targetPrice").value(100.00))
+        .andExpect(jsonPath("$.platform").value("SHOPIFY"))
+        .andExpect(jsonPath("$.productRef").value("gid://shopify/ProductVariant/123"));
 
-    verify(service).create(
-        USER_ID,
-        "example.com",
-        "gid://shopify/ProductVariant/123",
-        "Blanket",
-        new BigDecimal("100.00"),
-        CLEAN_URL);
+    verify(service).create(USER_ID, RESOLVED, "Blanket", new BigDecimal("100.00"));
   }
 
   @Test
@@ -149,8 +150,7 @@ class WatchedItemControllerTest {
   @Test
   void createPastTheLimitIs409() throws Exception {
     givenCreateEchoesInput();
-    when(service.create(anyLong(), anyString(), anyString(), anyString(), any(), anyString()))
-        .thenThrow(new ItemLimitException(25));
+    doThrow(new ItemLimitException(25)).when(service).create(anyLong(), any(), anyString(), any());
 
     postJson(VALID_ITEM)
         .andExpect(status().isConflict())

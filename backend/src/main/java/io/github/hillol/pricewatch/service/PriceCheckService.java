@@ -21,19 +21,19 @@ public class PriceCheckService {
 
   private final WatchedItemRepository watchedItemRepository;
   private final PriceCheckRepository priceCheckRepository;
-  private final PriceSource priceSource;
+  private final PriceSources priceSources;
   private final Notifier notifier;
   private final PromoCodeService promoCodes;
 
   public PriceCheckService(
       WatchedItemRepository watchedItemRepository,
       PriceCheckRepository priceCheckRepository,
-      PriceSource priceSource,
+      PriceSources priceSources,
       Notifier notifier,
       PromoCodeService promoCodes) {
     this.watchedItemRepository = watchedItemRepository;
     this.priceCheckRepository = priceCheckRepository;
-    this.priceSource = priceSource;
+    this.priceSources = priceSources;
     this.notifier = notifier;
     this.promoCodes = promoCodes;
   }
@@ -57,19 +57,16 @@ public class PriceCheckService {
     watchedItemRepository.findWithOwnerById(itemId).ifPresent(this::checkOne);
   }
 
-  /**
-   * Records the price fetched while resolving a just-added item, so it shows a price (and
-   * alerts) without waiting for the next run or fetching the same price twice.
-   */
+  /** Records the price fetched while adding an item, so it shows right away without a second fetch. */
   public WatchedItem recordFirstPrice(WatchedItem item, BigDecimal price) {
     record(item, price);
     return watchedItemRepository.findWithOwnerById(item.getId()).orElse(item);
   }
 
   private void checkOne(WatchedItem snapshot) {
-    // The fetch is the slow part, so do it before reloading the item. Applying the result to
-    // a fresh copy keeps any target change made in the meantime instead of overwriting it.
-    BigDecimal price = priceSource.fetchPrice(snapshot.getStoreDomain(), snapshot.getVariantId());
+    // Fetch before reloading, so a target change made during the slow fetch isn't overwritten.
+    BigDecimal price = priceSources.forItem(snapshot)
+        .fetchPrice(snapshot.getStoreDomain(), snapshot.getProductRef());
     promoCodes.recheckWorkingCodes(snapshot);
     record(snapshot, price);
   }
