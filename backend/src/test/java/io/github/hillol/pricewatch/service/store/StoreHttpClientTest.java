@@ -1,9 +1,8 @@
 package io.github.hillol.pricewatch.service.store;
 
+import static io.github.hillol.pricewatch.service.store.StoreTestSupport.json;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
@@ -17,12 +16,15 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.SocketTimeoutException;
 import java.time.Duration;
-import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -65,19 +67,6 @@ class StoreHttpClientTest {
   }
 
   @Test
-  void postSendsTheBodyAsJson() {
-    server.expect(requestTo("https://shop.example.com/api/2026-07/graphql.json"))
-        .andExpect(method(HttpMethod.POST))
-        .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-        .andExpect(jsonPath("$.query").value("q"))
-        .andRespond(json("{\"data\": {}}"));
-
-    JsonNode response = http.post(STORE, "/api/{version}/graphql.json", Map.of("query", "q"), "2026-07");
-
-    assertThat(response.has("data")).isTrue();
-  }
-
-  @Test
   void clientErrorMeansTheSiteIsNotThisKindOfStore() {
     expectGet().andRespond(withStatus(HttpStatus.NOT_FOUND));
 
@@ -91,23 +80,17 @@ class StoreHttpClientTest {
     assertGetThrows(StoreRejectedException.class, "text/html");
   }
 
-  @Test
-  void rateLimitIsAFetchFailureNotARejection() {
-    expectGet().andRespond(withTooManyRequests());
-
-    assertGetThrows(StoreUnavailableException.class, "Rate limited");
+  static Stream<Named<ResponseCreator>> outages() {
+    return Stream.of(
+        Named.of("rate limit", withTooManyRequests()),
+        Named.of("server error", withServerError()),
+        Named.of("timeout", withException(new SocketTimeoutException("Read timed out"))));
   }
 
-  @Test
-  void serverErrorIsAFetchFailure() {
-    expectGet().andRespond(withServerError());
-
-    assertGetThrows(StoreUnavailableException.class, STORE);
-  }
-
-  @Test
-  void timeoutIsAFetchFailure() {
-    expectGet().andRespond(withException(new SocketTimeoutException("Read timed out")));
+  @ParameterizedTest
+  @MethodSource("outages")
+  void outagesAreFetchFailuresNotRejections(ResponseCreator outage) {
+    expectGet().andRespond(outage);
 
     assertGetThrows(StoreUnavailableException.class, STORE);
   }
@@ -136,10 +119,6 @@ class StoreHttpClientTest {
 
   private ResponseActions expectGet() {
     return server.expect(requestTo(PRODUCTS));
-  }
-
-  private static ResponseCreator json(String body) {
-    return withSuccess(body, MediaType.APPLICATION_JSON);
   }
 
   /** Exact type, since a rejection is also a StoreUnavailableException. */

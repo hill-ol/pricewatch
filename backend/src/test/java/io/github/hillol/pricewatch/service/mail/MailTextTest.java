@@ -63,28 +63,31 @@ class MailTextTest {
   }
 
   @Test
-  void findsConfirmLinkOnlyInConfirmationEmails() {
-    String text = MailText.htmlToText(HTML);
-    assertThat(MailText.confirmLink("Please confirm your subscription", text, HTML))
+  void onlyConfirmationEmailsHaveAConfirmLink() {
+    String footer = """
+        <p>Use code SAVE20</p>
+        <p>You received this email because you confirmed your subscription.</p>
+        <a href="https://shop.example/account/subscription">Update subscription</a>
+        """;
+
+    assertThat(confirmLink("Please confirm your subscription", HTML))
         .isEqualTo("https://shop.example/account/confirm?id=1&t=2");
-    assertThat(MailText.confirmLink("20% off this weekend", "Use code HOLIDAY35 today", HTML)).isNull();
+    assertThat(confirmLink("20% off", footer)).isNull();
   }
 
   @Test
-  void ignoresPromoFooterAndUnsubscribeLinks() {
-    String promo = """
-        <p>Use code SAVE20</p>
-        <p>You received this email because you confirmed your subscription.</p>
-        <a href="https://shop.example/unsubscribe?id=1">Unsubscribe</a>
-        """;
-    assertThat(MailText.confirmLink("20% off", MailText.htmlToText(promo), promo)).isNull();
-
-    String confirm = """
+  void skipsFooterLinksToFindTheConfirmLink() {
+    String html = """
         <p>Please confirm your email.</p>
+        <a href="https://shop.example/unsubscribe?id=1">Unsubscribe</a>
         <a href="https://shop.example/subscriptions/manage">Manage subscription</a>
         <a href="https://shop.example/c?t=1">Yes, subscribe me</a>
         """;
-    assertThat(MailText.confirmLink("One more step", MailText.htmlToText(confirm), confirm))
-        .isEqualTo("https://shop.example/c?t=1");
+
+    assertThat(confirmLink("One more step", html)).isEqualTo("https://shop.example/c?t=1");
+  }
+
+  private static String confirmLink(String subject, String html) {
+    return MailText.confirmLink(subject, MailText.htmlToText(html), html);
   }
 }

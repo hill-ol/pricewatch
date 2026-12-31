@@ -1,27 +1,25 @@
 package io.github.hillol.pricewatch.service.store.woocommerce;
 
+import static io.github.hillol.pricewatch.service.store.StoreTestSupport.json;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withTooManyRequests;
 
 import io.github.hillol.pricewatch.model.StorePlatform;
 import io.github.hillol.pricewatch.service.store.ResolvedProduct;
 import io.github.hillol.pricewatch.service.store.StoreLink;
+import io.github.hillol.pricewatch.service.store.StoreTestSupport;
 import io.github.hillol.pricewatch.service.store.StoreUnavailableException;
-import io.github.hillol.pricewatch.service.store.UnsupportedLinkException;
 import java.math.BigDecimal;
-import java.net.URI;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
-import org.springframework.test.web.client.ResponseCreator;
 import org.springframework.web.client.RestClient;
 
 class WooCommercePriceSourceTest {
@@ -176,6 +174,14 @@ class WooCommercePriceSourceTest {
     assertThat(priceSource.resolve(link("/product/bottle/"))).isEmpty();
   }
 
+  @Test
+  void aBusyStoreIsNotMistakenForAnotherPlatform() {
+    server.expect(requestTo(PRODUCTS + "?slug=bottle")).andRespond(withTooManyRequests());
+
+    assertThatThrownBy(() -> priceSource.resolve(link("/product/bottle/")))
+        .isExactlyInstanceOf(StoreUnavailableException.class);
+  }
+
   // --- fetchPrice ---
 
   @Test
@@ -198,12 +204,8 @@ class WooCommercePriceSourceTest {
         .hasMessageContaining("101");
   }
 
-  private static ResponseCreator json(String body) {
-    return withSuccess(body, MediaType.APPLICATION_JSON);
-  }
-
   private static StoreLink link(String pathAndQuery) {
-    return new StoreLink(URI.create("https://" + STORE + pathAndQuery), STORE);
+    return StoreTestSupport.link(STORE, pathAndQuery);
   }
 
   private static ResolvedProduct product(String productRef, String url, String price) {
@@ -211,8 +213,6 @@ class WooCommercePriceSourceTest {
   }
 
   private void assertResolveRejects(String pathAndQuery, String expectedInMessage) {
-    assertThatThrownBy(() -> priceSource.resolve(link(pathAndQuery)))
-        .isInstanceOf(UnsupportedLinkException.class)
-        .hasMessageContaining(expectedInMessage);
+    StoreTestSupport.assertRejects(priceSource, link(pathAndQuery), expectedInMessage);
   }
 }

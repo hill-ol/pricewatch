@@ -3,8 +3,8 @@ package io.github.hillol.pricewatch.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.hillol.pricewatch.TestData;
 import io.github.hillol.pricewatch.TestcontainersConfiguration;
-import io.github.hillol.pricewatch.model.AppUser;
 import io.github.hillol.pricewatch.model.PriceCheck;
 import io.github.hillol.pricewatch.model.StorePlatform;
 import io.github.hillol.pricewatch.model.WatchedItem;
@@ -37,8 +37,8 @@ class WatchedItemServiceTest {
 
   @BeforeEach
   void twoUsers() {
-    me = users.save(new AppUser("google", "me", "me@example.com", "Me", null, Instant.now())).getId();
-    someoneElse = users.save(new AppUser("google", "other", "other@example.com", "Other", null, Instant.now())).getId();
+    me = users.save(TestData.person("me")).getId();
+    someoneElse = users.save(TestData.person("other")).getId();
   }
 
   private static final ResolvedProduct BLANKET = new ResolvedProduct(
@@ -154,8 +154,7 @@ class WatchedItemServiceTest {
 
   @Test
   void aDemoCanWatchFewerItems() {
-    long demo = users.save(new AppUser(
-        AppUser.DEMO_PROVIDER, "demo", "demo@example.com", "Demo visitor", null, Instant.now())).getId();
+    long demo = users.save(TestData.demoVisitor("demo")).getId();
     for (int i = 0; i < WatchedItemService.MAX_ITEMS_PER_DEMO; i++) {
       createBlanket(demo, "Item " + i, "100.00");
     }

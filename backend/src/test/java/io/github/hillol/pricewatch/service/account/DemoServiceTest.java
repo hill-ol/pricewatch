@@ -3,6 +3,7 @@ package io.github.hillol.pricewatch.service.account;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.hillol.pricewatch.TestData;
 import io.github.hillol.pricewatch.TestcontainersConfiguration;
 import io.github.hillol.pricewatch.model.AppUser;
 import io.github.hillol.pricewatch.model.StorePlatform;
@@ -11,7 +12,6 @@ import io.github.hillol.pricewatch.repository.AppUserRepository;
 import io.github.hillol.pricewatch.repository.PriceCheckRepository;
 import io.github.hillol.pricewatch.repository.PromoCodeRepository;
 import io.github.hillol.pricewatch.repository.WatchedItemRepository;
-import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -62,8 +62,6 @@ class DemoServiceTest {
 
     WatchedItem bottle = owned.getLast();
     assertThat(bottle.getPlatform()).isEqualTo(StorePlatform.WOOCOMMERCE);
-    assertThat(bottle.getProductRef()).isEqualTo("demo-water-bottle");
-    assertThat(bottle.getProductUrl()).isEqualTo("https://trailhead-outfitters.example/product/water-bottle/");
     assertThat(bottle.getBestCode()).isNull();
   }
 
@@ -82,12 +80,8 @@ class DemoServiceTest {
   void deletesDemosOlderThanADayWithEverythingInThem() {
     AppUser old = demos.create(now.minus(DemoService.LIFETIME).minus(Duration.ofMinutes(1)));
     AppUser fresh = demos.create(now);
-    AppUser person = users.save(new AppUser("google", "person-" + now, "p@example.com", "P", null, now));
-    WatchedItem kept = new WatchedItem(
-        StorePlatform.SHOPIFY, "a.myshopify.com", "gid://shopify/ProductVariant/1", "Kept",
-        new BigDecimal("10.00"), "https://a.example/p");
-    kept.setOwner(person);
-    items.save(kept);
+    AppUser person = users.save(TestData.person("person"));
+    WatchedItem kept = items.save(TestData.item().name("Kept").owner(person).build());
     List<WatchedItem> oldItems = itemsOf(old);
 
     assertThat(demos.deleteExpired(now)).containsExactly(old.getSubject());

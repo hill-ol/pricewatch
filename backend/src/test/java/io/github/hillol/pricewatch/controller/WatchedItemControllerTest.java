@@ -16,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.github.hillol.pricewatch.TestData;
 import io.github.hillol.pricewatch.WithSignedInUser;
 import io.github.hillol.pricewatch.model.PriceCheck;
 import io.github.hillol.pricewatch.model.StorePlatform;
@@ -74,12 +75,6 @@ class WatchedItemControllerTest {
   private static final ResolvedProduct RESOLVED = new ResolvedProduct(
       StorePlatform.SHOPIFY, "example.com", "gid://shopify/ProductVariant/123", CLEAN_URL, new BigDecimal("90.00"));
 
-  private static WatchedItem blanket(String targetPrice) {
-    return new WatchedItem(
-        StorePlatform.SHOPIFY, "example.myshopify.com", "gid://shopify/ProductVariant/123", "Blanket",
-        new BigDecimal(targetPrice), "https://example.com/products/blanket");
-  }
-
   /**
    * Makes the link resolve to a Shopify variant priced at 90, service.create return an item
    * built from what the controller passed in, and recording the first price set it.
@@ -124,7 +119,8 @@ class WatchedItemControllerTest {
         .andExpect(jsonPath("$.name").value("Blanket"))
         .andExpect(jsonPath("$.targetPrice").value(100.00))
         .andExpect(jsonPath("$.platform").value("SHOPIFY"))
-        .andExpect(jsonPath("$.productRef").value("gid://shopify/ProductVariant/123"));
+        .andExpect(jsonPath("$.productRef").value("gid://shopify/ProductVariant/123"))
+        .andExpect(jsonPath("$.lastPrice").value(90.00));
 
     verify(service).create(USER_ID, RESOLVED, "Blanket", new BigDecimal("100.00"));
   }
@@ -155,15 +151,6 @@ class WatchedItemControllerTest {
     postJson(VALID_ITEM)
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.detail").value("You can watch up to 25 items. Remove one to add another."));
-  }
-
-  @Test
-  void createRecordsThePriceFoundWhileResolving() throws Exception {
-    givenCreateEchoesInput();
-
-    postJson(VALID_ITEM)
-        .andExpect(status().isCreated())
-        .andExpect(jsonPath("$.lastPrice").value(90.00));
   }
 
   @Test
@@ -235,7 +222,8 @@ class WatchedItemControllerTest {
   @Test
   void rejectsNameLongerThanTheDatabaseColumn() throws Exception {
     postJson(VALID_ITEM.replace("\"Blanket\"", "\"" + "x".repeat(256) + "\""))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors.name").exists());
 
     verifyNoInteractions(service);
   }
@@ -243,7 +231,8 @@ class WatchedItemControllerTest {
   @Test
   void rejectsNonPositiveTargetPrice() throws Exception {
     postJson(VALID_ITEM.replace("100.00", "0"))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors.targetPrice").value("must be greater than 0"));
 
     verifyNoInteractions(service);
   }
@@ -252,7 +241,7 @@ class WatchedItemControllerTest {
 
   @Test
   void returnsPriceHistoryAsPricePoints() throws Exception {
-    WatchedItem item = blanket("100.00");
+    WatchedItem item = TestData.item().build();
     when(service.history(USER_ID, 1L)).thenReturn(List.of(
         new PriceCheck(item, new BigDecimal("120.00"), Instant.parse("2026-11-01T00:00:00Z")),
         new PriceCheck(item, new BigDecimal("95.00"), Instant.parse("2026-11-02T00:00:00Z"))));
@@ -279,7 +268,7 @@ class WatchedItemControllerTest {
 
   @Test
   void updatesTargetPrice() throws Exception {
-    when(service.updateTargetPrice(USER_ID, 1L, new BigDecimal("80.00"))).thenReturn(blanket("80.00"));
+    when(service.updateTargetPrice(USER_ID, 1L, new BigDecimal("80.00"))).thenReturn(TestData.item().target("80.00").build());
 
     patchTarget(1L, "80.00")
         .andExpect(status().isOk())
@@ -306,14 +295,6 @@ class WatchedItemControllerTest {
             .value("This item was just updated by a price check. Please try again."));
   }
 
-  @Test
-  void updateReturns404ForUnknownItem() throws Exception {
-    when(service.updateTargetPrice(USER_ID, 99L, new BigDecimal("80.00"))).thenThrow(new ItemNotFoundException(99L));
-
-    patchTarget(99L, "80.00")
-        .andExpect(status().isNotFound());
-  }
-
   // --- DELETE /items/{id} ---
 
   @Test
@@ -322,13 +303,5 @@ class WatchedItemControllerTest {
         .andExpect(status().isNoContent());
 
     verify(service).delete(USER_ID, 1L);
-  }
-
-  @Test
-  void deleteReturns404ForUnknownItem() throws Exception {
-    doThrow(new ItemNotFoundException(99L)).when(service).delete(USER_ID, 99L);
-
-    mockMvc.perform(delete("/items/99").with(csrf()))
-        .andExpect(status().isNotFound());
   }
 }

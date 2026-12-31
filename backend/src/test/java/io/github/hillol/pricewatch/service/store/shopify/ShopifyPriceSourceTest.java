@@ -1,23 +1,20 @@
 package io.github.hillol.pricewatch.service.store.shopify;
 
+import static io.github.hillol.pricewatch.service.store.StoreTestSupport.json;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withTooManyRequests;
 
 import io.github.hillol.pricewatch.model.StorePlatform;
 import io.github.hillol.pricewatch.service.store.ResolvedProduct;
 import io.github.hillol.pricewatch.service.store.StoreLink;
+import io.github.hillol.pricewatch.service.store.StoreTestSupport;
 import io.github.hillol.pricewatch.service.store.StoreUnavailableException;
-import io.github.hillol.pricewatch.service.store.UnsupportedLinkException;
 import java.math.BigDecimal;
-import java.net.SocketTimeoutException;
-import java.net.URI;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,10 +22,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.test.web.client.ResponseActions;
-import org.springframework.test.web.client.ResponseCreator;
 import org.springframework.web.client.RestClient;
 
 class ShopifyPriceSourceTest {
@@ -172,23 +167,8 @@ class ShopifyPriceSourceTest {
   }
 
   @Test
-  void hostAnsweringWithHtmlStepsAside() {
-    expectShopifyRequest().andRespond(withSuccess("<html>Not here</html>", MediaType.TEXT_HTML));
-
-    assertThat(priceSource.resolve(link("/products/blanket?variant=123"))).isEmpty();
-  }
-
-  @Test
   void rateLimitIsAFetchFailureNotARejection() {
     expectShopifyRequest().andRespond(withTooManyRequests());
-
-    assertThatThrownBy(() -> priceSource.resolve(link("/products/blanket?variant=123")))
-        .isExactlyInstanceOf(StoreUnavailableException.class);
-  }
-
-  @Test
-  void timeoutIsAFetchFailureNotARejection() {
-    expectShopifyRequest().andRespond(withException(new SocketTimeoutException("Read timed out")));
 
     assertThatThrownBy(() -> priceSource.resolve(link("/products/blanket?variant=123")))
         .isExactlyInstanceOf(StoreUnavailableException.class);
@@ -208,18 +188,12 @@ class ShopifyPriceSourceTest {
     return server.expect(requestTo(ENDPOINT));
   }
 
-  private static ResponseCreator json(String body) {
-    return withSuccess(body, MediaType.APPLICATION_JSON);
-  }
-
   private static StoreLink link(String pathAndQuery) {
-    return new StoreLink(URI.create("https://" + STORE + pathAndQuery), STORE);
+    return StoreTestSupport.link(STORE, pathAndQuery);
   }
 
   private void assertResolveRejects(String pathAndQuery, String expectedInMessage) {
-    assertThatThrownBy(() -> priceSource.resolve(link(pathAndQuery)))
-        .isInstanceOf(UnsupportedLinkException.class)
-        .hasMessageContaining(expectedInMessage);
+    StoreTestSupport.assertRejects(priceSource, link(pathAndQuery), expectedInMessage);
   }
 
   private void assertFetchFailsMentioning(String expectedInMessage) {

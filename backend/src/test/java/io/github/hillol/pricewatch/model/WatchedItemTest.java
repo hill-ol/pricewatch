@@ -2,16 +2,14 @@ package io.github.hillol.pricewatch.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.hillol.pricewatch.TestData;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
 
 class WatchedItemTest {
 
   private static WatchedItem item(String target, String lastPrice, boolean alerted) {
-    WatchedItem item = new WatchedItem(
-        StorePlatform.SHOPIFY, "example.myshopify.com", "gid://shopify/ProductVariant/1", "Blanket",
-        new BigDecimal(target), "https://example.com/p");
-    if (lastPrice != null) item.setLastPrice(new BigDecimal(lastPrice));
+    WatchedItem item = TestData.item().target(target).lastPrice(lastPrice).build();
     item.setAlerted(alerted);
     return item;
   }
@@ -43,6 +41,24 @@ class WatchedItemTest {
     item.updateTargetPrice(new BigDecimal("340.00"));
 
     assertThat(item.isAlerted()).isTrue();
+  }
+
+  @Test
+  void aCodeThatStillReachesTheNewTargetKeepsTheAlert() {
+    WatchedItem item = TestData.item().target("180.00").lastPrice("275.00").bestCode("HOLIDAY35", "178.75").build();
+    item.setAlerted(true);
+
+    item.updateTargetPrice(new BigDecimal("200.00"));
+
+    assertThat(item.isAlerted()).isTrue();
+  }
+
+  @Test
+  void theEffectivePriceIgnoresACodeThatCostsMore() {
+    assertThat(TestData.item().lastPrice("100.00").bestCode("WORSE", "120.00").build().getEffectivePrice())
+        .isEqualByComparingTo("100.00");
+    assertThat(TestData.item().lastPrice("100.00").bestCode("BETTER", "85.00").build().getEffectivePrice())
+        .isEqualByComparingTo("85.00");
   }
 
   @Test

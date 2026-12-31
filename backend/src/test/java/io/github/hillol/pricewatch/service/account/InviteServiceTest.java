@@ -2,6 +2,7 @@ package io.github.hillol.pricewatch.service.account;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.hillol.pricewatch.TestData;
 import io.github.hillol.pricewatch.TestcontainersConfiguration;
 import io.github.hillol.pricewatch.model.AppUser;
 import io.github.hillol.pricewatch.model.Invite;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
 @DataJpaTest
@@ -22,12 +24,13 @@ class InviteServiceTest {
   @Autowired private InviteService service;
   @Autowired private InviteRepository invites;
   @Autowired private AppUserRepository users;
+  @Autowired private TestEntityManager entityManager;
 
   private AppUser admin;
 
   @BeforeEach
   void anAdmin() {
-    admin = users.save(new AppUser("google", "admin-id", "admin@example.com", "Admin", null, Instant.now()));
+    admin = users.save(TestData.person("admin"));
   }
 
   @Test
@@ -51,8 +54,11 @@ class InviteServiceTest {
   void listIsNewestFirstAndShowsWhoUsedEach() {
     Invite first = service.create(admin.getId(), null).invite();
     Invite second = service.create(admin.getId(), null).invite();
-    AppUser friend = users.save(new AppUser("google", "friend-id", "friend@example.com", "Friend", null, Instant.now()));
+    AppUser friend = users.save(TestData.person("friend"));
     first.useBy(friend, Instant.now());
+    // Without this, list() hands back the objects already in memory and never reads who used them.
+    entityManager.flush();
+    entityManager.clear();
 
     // Other test classes may have left invites behind, so look only at these two.
     List<Invite> mine = service.list().stream()

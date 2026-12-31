@@ -33,9 +33,13 @@ public final class TestUsers {
     return new SignedInUser(userId, admin, google("subject-" + userId, "user" + userId + "@example.com", true));
   }
 
+  /** What Spring Security holds for this user after a Google sign-in. */
+  public static OAuth2AuthenticationToken authentication(SignedInUser user) {
+    return new OAuth2AuthenticationToken(user, user.getAuthorities(), "google");
+  }
+
   /** Makes a MockMvc request as this user. */
   public static RequestPostProcessor as(SignedInUser user) {
-    return SecurityMockMvcRequestPostProcessors.authentication(
-        new OAuth2AuthenticationToken(user, user.getAuthorities(), "google"));
+    return SecurityMockMvcRequestPostProcessors.authentication(authentication(user));
   }
 }

@@ -281,12 +281,13 @@ Errors use [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details, f
 
 ## Tests
 
-The backend has 210 tests, each at the level that fits what it checks:
+The backend has 235 tests, each at the level that fits what it checks:
 
 | Level | Covers |
 |-------|--------|
 | Unit tests | Alert rules (one email per drop, re-arming, retries), target changes, email content, code extraction, store addresses, reading emails, invite links, turning a Google sign-in into a PriceWatch user |
 | HTTP client tests | Store responses and failures for both platforms against a mock server, plus a real hanging server to prove the timeouts work |
+| Mail server tests (GreenMail, in memory) | The inbox reader fetches only store emails, marks them read, takes the newest on a backlog, and skips an unreadable email without blocking later polls |
 | MockMvc | Every endpoint's status codes, validation (including the security rules above) and error bodies |
 | Real database (Postgres 17 in Docker, via Testcontainers) | Service queries and delete cascades, that optimistic locking rejects a stale save, who may sign in (admin, invites, refusals), demo accounts (sample data, cleanup, ending their sessions), and that the whole app starts on the Flyway schema, keeps sessions in Postgres, and lets in only signed-in requests with a CSRF token |
 

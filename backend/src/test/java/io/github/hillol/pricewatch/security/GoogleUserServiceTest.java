@@ -9,13 +9,13 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.hillol.pricewatch.TestData;
 import io.github.hillol.pricewatch.TestUsers;
 import io.github.hillol.pricewatch.model.AppUser;
 import io.github.hillol.pricewatch.service.account.AccountService.Profile;
 import io.github.hillol.pricewatch.service.account.AccountService;
 import io.github.hillol.pricewatch.service.account.SignInRefusedException.Reason;
 import io.github.hillol.pricewatch.service.account.SignInRefusedException;
-import java.time.Instant;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,7 +24,6 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
@@ -50,9 +49,7 @@ class GoogleUserServiceTest {
   }
 
   private static AppUser user(long id) {
-    AppUser user = new AppUser("google", "friend-id", "friend@example.com", "Test User", null, Instant.now());
-    ReflectionTestUtils.setField(user, "id", id);
-    return user;
+    return TestData.withId(new AppUser("google", "friend-id", "friend@example.com", "Test User", null, TestData.NOW), id);
   }
 
   private SignedInUser signIn() {

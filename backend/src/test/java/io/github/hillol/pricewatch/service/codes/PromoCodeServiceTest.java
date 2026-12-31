@@ -9,9 +9,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import io.github.hillol.pricewatch.TestData;
 import io.github.hillol.pricewatch.model.PromoCode;
 import io.github.hillol.pricewatch.model.PromoCodeSource;
-import io.github.hillol.pricewatch.model.StorePlatform;
 import io.github.hillol.pricewatch.model.WatchedItem;
 import io.github.hillol.pricewatch.repository.PromoCodeRepository;
 import io.github.hillol.pricewatch.repository.WatchedItemRepository;
@@ -20,7 +20,6 @@ import java.math.BigDecimal;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 class PromoCodeServiceTest {
 
@@ -34,19 +33,9 @@ class PromoCodeServiceTest {
 
   @BeforeEach
   void setUp() {
-    WatchedItem item = new WatchedItem(
-        StorePlatform.SHOPIFY, STORE, VARIANT, "Blanket", new BigDecimal("200"), "https://x/products/b");
-    ReflectionTestUtils.setField(item, "id", 1L);
+    WatchedItem item = TestData.item().store(STORE).ref(VARIANT).target("200").id(1).build();
     when(items.findById(1L)).thenReturn(Optional.of(item));
     when(codes.findByWatchedItemAndCode(any(), any())).thenReturn(Optional.empty());
-  }
-
-  private static WatchedItem wooItem() {
-    WatchedItem item = new WatchedItem(
-        StorePlatform.WOOCOMMERCE, "shop.example.com", "101", "Bottle", new BigDecimal("20"),
-        "https://shop.example.com/product/bottle/");
-    ReflectionTestUtils.setField(item, "id", 2L);
-    return item;
   }
 
   private void givenCheck(String code, String regular, String discounted) {
@@ -72,7 +61,7 @@ class PromoCodeServiceTest {
 
   @Test
   void addingACodeToAPlatformWithoutCodesIsRefusedWithoutCallingTheStore() {
-    when(items.findByIdAndOwnerId(2L, 7L)).thenReturn(Optional.of(wooItem()));
+    when(items.findByIdAndOwnerId(2L, 7L)).thenReturn(Optional.of(TestData.wooItem().id(2).build()));
 
     assertThatThrownBy(() -> service.add(7, 2, "HOLIDAY35"))
         .isInstanceOf(CodesUnsupportedException.class)
@@ -83,7 +72,7 @@ class PromoCodeServiceTest {
 
   @Test
   void emailCodesSkipPlatformsWithoutCodesQuietly() {
-    when(items.findById(2L)).thenReturn(Optional.of(wooItem()));
+    when(items.findById(2L)).thenReturn(Optional.of(TestData.wooItem().id(2).build()));
 
     assertThat(service.offer(2L, "HOLIDAY35", PromoCodeSource.EMAIL)).isFalse();
     verifyNoInteractions(verifier);

@@ -3,12 +3,11 @@ package io.github.hillol.pricewatch.repository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.hillol.pricewatch.TestData;
 import io.github.hillol.pricewatch.TestcontainersConfiguration;
 import io.github.hillol.pricewatch.model.AppUser;
-import io.github.hillol.pricewatch.model.StorePlatform;
 import io.github.hillol.pricewatch.model.WatchedItem;
 import java.math.BigDecimal;
-import java.time.Instant;
 import org.hibernate.Hibernate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,15 +23,9 @@ class WatchedItemRepositoryTest {
   @Autowired private WatchedItemRepository repository;
   @Autowired private TestEntityManager entityManager;
 
-  private static WatchedItem blanket() {
-    return new WatchedItem(
-        StorePlatform.SHOPIFY, "example.myshopify.com", "gid://shopify/ProductVariant/1", "Blanket",
-        new BigDecimal("100.00"), "https://example.com/p");
-  }
-
   @Test
   void staleCopyCannotOverwriteANewerSave() {
-    Long id = entityManager.persistAndGetId(blanket(), Long.class);
+    Long id = entityManager.persistAndGetId(TestData.item().build(), Long.class);
     entityManager.flush();
     entityManager.clear();
 
@@ -57,11 +50,8 @@ class WatchedItemRepositoryTest {
 
   @Test
   void findWithOwnerLoadsTheOwnerToo() {
-    AppUser owner = entityManager.persist(
-        new AppUser("google", "owner", "owner@example.com", "Owner", null, Instant.now()));
-    WatchedItem item = blanket();
-    item.setOwner(owner);
-    Long id = entityManager.persistAndGetId(item, Long.class);
+    AppUser owner = entityManager.persist(TestData.person("owner"));
+    Long id = entityManager.persistAndGetId(TestData.item().owner(owner).build(), Long.class);
     entityManager.flush();
     entityManager.clear();
 
@@ -72,13 +62,10 @@ class WatchedItemRepositoryTest {
 
   @Test
   void claimGivesOnlyUnownedItemsToTheUser() {
-    Instant now = Instant.parse("2026-12-20T12:00:00Z");
-    AppUser admin = entityManager.persist(new AppUser("google", "1", "admin@example.com", "Admin", null, now));
-    AppUser friend = entityManager.persist(new AppUser("google", "2", "friend@example.com", "Friend", null, now));
-    WatchedItem friends = blanket();
-    friends.setOwner(friend);
-    Long friendsId = entityManager.persistAndGetId(friends, Long.class);
-    Long oldId = entityManager.persistAndGetId(blanket(), Long.class);
+    AppUser admin = entityManager.persist(TestData.person("admin"));
+    AppUser friend = entityManager.persist(TestData.person("friend"));
+    Long friendsId = entityManager.persistAndGetId(TestData.item().owner(friend).build(), Long.class);
+    Long oldId = entityManager.persistAndGetId(TestData.item().build(), Long.class);
     entityManager.flush();
     entityManager.clear();
 
@@ -93,14 +80,9 @@ class WatchedItemRepositoryTest {
 
   @Test
   void theScheduledCheckSkipsDemoItems() {
-    Instant now = Instant.now();
-    AppUser person = entityManager.persist(new AppUser("google", "p", "p@example.com", "P", null, now));
-    AppUser demo = entityManager.persist(new AppUser(AppUser.DEMO_PROVIDER, "d", "demo@pricewatch.invalid", "D", null, now));
-    WatchedItem mine = blanket();
-    mine.setOwner(person);
-    WatchedItem demoItem = blanket();
-    demoItem.setOwner(demo);
-    WatchedItem unowned = blanket();
+    WatchedItem mine = TestData.item().owner(entityManager.persist(TestData.person("p"))).build();
+    WatchedItem demoItem = TestData.item().owner(entityManager.persist(TestData.demoVisitor("d"))).build();
+    WatchedItem unowned = TestData.item().build();
     entityManager.persist(mine);
     entityManager.persist(demoItem);
     entityManager.persist(unowned);

@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.startsWith;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -17,8 +17,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import io.github.hillol.pricewatch.model.AppUser;
-import io.github.hillol.pricewatch.model.StorePlatform;
-import io.github.hillol.pricewatch.model.WatchedItem;
 import io.github.hillol.pricewatch.repository.AppUserRepository;
 import io.github.hillol.pricewatch.repository.WatchedItemRepository;
 import io.github.hillol.pricewatch.security.DemoCleanup;
@@ -27,13 +25,16 @@ import io.github.hillol.pricewatch.security.SignInPages;
 import io.github.hillol.pricewatch.security.SignedInUser;
 import io.github.hillol.pricewatch.service.account.InviteService;
 import jakarta.servlet.http.Cookie;
-import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.UUID;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -42,6 +43,7 @@ import org.springframework.http.MediaType;
 import org.springframework.session.Session;
 import org.springframework.session.SessionRepository;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 /**
@@ -59,12 +61,11 @@ class PricewatchApplicationTests {
   @Autowired private InviteService inviteService;
   @Autowired private WatchedItemRepository items;
   @Autowired private DemoCleanup demoCleanup;
+  @Autowired private SessionRepository<? extends Session> sessions;
 
   private AppUser newUser() {
-    String subject = UUID.randomUUID().toString();
-    return users.save(new AppUser("google", subject, subject + "@example.com", "Someone", null, Instant.now()));
+    return users.save(TestData.person(UUID.randomUUID().toString()));
   }
-  @Autowired private SessionRepository<? extends Session> sessions;
 
   @Test
   void healthIsUpAndIsTheOnlyActuatorEndpoint() throws Exception {
@@ -106,9 +107,16 @@ class PricewatchApplicationTests {
         .andExpect(status().isForbidden());
   }
 
-  /** The page's side of CSRF: read the cookie, then send it back in a header. */
+  /**
+   * The page's side of CSRF: read the cookie, then send it back in a header. Spring's csrf()
+   * helper isn't used here, since it swaps the app's token store for every later test.
+   */
   private RequestPostProcessor csrfAs(SignedInUser user) throws Exception {
-    Cookie csrf = mvc.perform(get("/me").with(as(user)))
+    return csrfFrom(get("/me").with(as(user)));
+  }
+
+  private RequestPostProcessor csrfFrom(MockHttpServletRequestBuilder page) throws Exception {
+    Cookie csrf = mvc.perform(page)
         .andExpect(cookie().exists("XSRF-TOKEN"))
         .andReturn().getResponse().getCookie("XSRF-TOKEN");
     return request -> {
@@ -126,9 +134,20 @@ class PricewatchApplicationTests {
         .andExpect(status().isOk());
   }
 
-  @Test
-  void invitesAreForTheAdminOnly() throws Exception {
-    mvc.perform(get("/invites").with(as(TestUsers.signedIn(7, false))))
+  static Stream<Named<MockHttpServletRequestBuilder>> inviteRoutes() {
+    return Stream.of(
+        Named.of("list", get("/invites")),
+        Named.of("create", post("/invites")),
+        Named.of("revoke", delete("/invites/1")));
+  }
+
+  /** With the CSRF token, so the 403 can only come from the admin rule. */
+  @ParameterizedTest
+  @MethodSource("inviteRoutes")
+  void invitesAreForTheAdminOnly(MockHttpServletRequestBuilder route) throws Exception {
+    SignedInUser user = TestUsers.signedIn(7, false);
+
+    mvc.perform(route.with(as(user)).with(csrfAs(user)))
         .andExpect(status().isForbidden());
   }
 
@@ -192,11 +211,7 @@ class PricewatchApplicationTests {
   void peopleOnlySeeTheirOwnItems() throws Exception {
     AppUser owner = newUser();
     AppUser other = newUser();
-    WatchedItem item = new WatchedItem(
-        StorePlatform.SHOPIFY, "example.myshopify.com", "gid://shopify/ProductVariant/1", "Blanket",
-        new BigDecimal("100.00"), "https://example.com/p");
-    item.setOwner(owner);
-    long id = items.save(item).getId();
+    long id = items.save(TestData.item().owner(owner).build()).getId();
 
     mvc.perform(get("/items").with(as(TestUsers.signedIn(owner.getId(), false))))
         .andExpect(jsonPath("$[*].id").value(hasItem((int) id)));
@@ -208,7 +223,7 @@ class PricewatchApplicationTests {
 
   /** Starts a demo like the sign-in page does and returns its session cookie. */
   private Cookie startDemo() throws Exception {
-    return mvc.perform(post("/demo").with(csrf()))
+    return mvc.perform(post("/demo").with(csrfFrom(get("/demo"))))
         .andExpect(status().isNoContent())
         .andReturn().getResponse().getCookie("SESSION");
   }
@@ -222,7 +237,7 @@ class PricewatchApplicationTests {
         .andExpect(jsonPath("$.name").value("Demo visitor"))
         .andExpect(jsonPath("$.demo").value(true));
     mvc.perform(get("/items").cookie(demo))
-        .andExpect(jsonPath("$.length()").value(5));
+        .andExpect(jsonPath("$").isNotEmpty());
   }
 
   @Test

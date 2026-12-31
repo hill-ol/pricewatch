@@ -26,6 +26,7 @@ import java.util.Locale;
 import java.util.Properties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -35,6 +36,7 @@ public class ImapMailboxReader implements MailboxReader {
 
   private static final Logger log = LoggerFactory.getLogger(ImapMailboxReader.class);
 
+  private final String protocol;
   private final String host;
   private final int port;
   private final String username;
@@ -42,6 +44,7 @@ public class ImapMailboxReader implements MailboxReader {
   private final int maxPerPoll;
   private final StoreAddresses addresses;
 
+  @Autowired
   public ImapMailboxReader(
       @Value("${pricewatch.inbox.host:imap.gmail.com}") String host,
       @Value("${pricewatch.inbox.port:993}") int port,
@@ -49,6 +52,14 @@ public class ImapMailboxReader implements MailboxReader {
       @Value("${spring.mail.password:}") String password,
       @Value("${pricewatch.inbox.max-per-poll:50}") int maxPerPoll,
       StoreAddresses addresses) {
+    this("imaps", host, port, username, password, maxPerPoll, addresses);
+  }
+
+  /** For tests: a reader for a local server, which uses plain "imap". */
+  ImapMailboxReader(
+      String protocol, String host, int port, String username, String password, int maxPerPoll,
+      StoreAddresses addresses) {
+    this.protocol = protocol;
     this.host = host;
     this.port = port;
     this.username = username;
@@ -61,11 +72,11 @@ public class ImapMailboxReader implements MailboxReader {
   public List<IncomingMail> fetchUnread() {
     Properties props = new Properties();
     // So a stalled server can't hang the scheduler.
-    props.put("mail.imaps.connectiontimeout", "10000");
-    props.put("mail.imaps.timeout", "30000");
+    props.put("mail." + protocol + ".connectiontimeout", "10000");
+    props.put("mail." + protocol + ".timeout", "30000");
     Session session = Session.getInstance(props);
 
-    try (Store store = session.getStore("imaps")) {
+    try (Store store = session.getStore(protocol)) {
       store.connect(host, port, username, password);
       try (Folder inbox = store.getFolder("INBOX")) {
         inbox.open(Folder.READ_WRITE);

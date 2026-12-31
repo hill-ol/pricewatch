@@ -3,17 +3,16 @@ package io.github.hillol.pricewatch.service.account;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.hillol.pricewatch.TestData;
 import io.github.hillol.pricewatch.TestcontainersConfiguration;
 import io.github.hillol.pricewatch.model.AppUser;
 import io.github.hillol.pricewatch.model.Invite;
-import io.github.hillol.pricewatch.model.StorePlatform;
 import io.github.hillol.pricewatch.model.WatchedItem;
 import io.github.hillol.pricewatch.repository.AppUserRepository;
 import io.github.hillol.pricewatch.repository.InviteRepository;
 import io.github.hillol.pricewatch.repository.WatchedItemRepository;
 import io.github.hillol.pricewatch.service.account.AccountService.Profile;
 import io.github.hillol.pricewatch.service.account.SignInRefusedException.Reason;
-import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
@@ -76,13 +75,20 @@ class AccountServiceTest {
 
   @Test
   void theAdminClaimsItemsFromBeforeAccounts() {
-    WatchedItem old = items.save(new WatchedItem(
-        StorePlatform.SHOPIFY, "example.myshopify.com", "gid://shopify/ProductVariant/1", "Blanket",
-        new BigDecimal("100.00"), "https://example.com/p"));
+    WatchedItem old = items.save(TestData.item().build());
 
     accounts.signIn(google("admin-id", "admin@example.com"), null);
 
     assertThat(items.findById(old.getId()).orElseThrow().getOwner().getId()).isEqualTo(admin.getId());
+  }
+
+  @Test
+  void aFriendLeavesItemsFromBeforeAccountsAlone() {
+    WatchedItem old = items.save(TestData.item().build());
+
+    accounts.signIn(google("friend-id", "friend@example.com"), invite());
+
+    assertThat(items.findById(old.getId()).orElseThrow().getOwner()).isNull();
   }
 
   @Test

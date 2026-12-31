@@ -10,7 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import io.github.hillol.pricewatch.model.AppUser;
+import io.github.hillol.pricewatch.TestData;
 import io.github.hillol.pricewatch.model.PriceCheck;
 import io.github.hillol.pricewatch.model.StorePlatform;
 import io.github.hillol.pricewatch.model.WatchedItem;
@@ -22,7 +22,6 @@ import io.github.hillol.pricewatch.service.store.PriceSource;
 import io.github.hillol.pricewatch.service.store.PriceSources;
 import io.github.hillol.pricewatch.service.store.StoreUnavailableException;
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
@@ -56,18 +55,9 @@ class PriceCheckServiceTest {
   private static final AtomicLong ids = new AtomicLong();
 
   private static WatchedItem item(String name, String targetPrice) {
-    WatchedItem item = new WatchedItem(
-        StorePlatform.SHOPIFY,
-        "example.myshopify.com",
-        "gid://shopify/ProductVariant/" + name,
-        name,
-        new BigDecimal(targetPrice),
-        "https://example.com/products/" + name);
-    // Ids are normally assigned by the database; the service reloads items by id.
-    ReflectionTestUtils.setField(item, "id", ids.incrementAndGet());
     // Alerts go to the owner, so each item's owner has an address made from its name.
-    item.setOwner(new AppUser("google", name, name + "@example.com", "Someone", null, Instant.now()));
-    return item;
+    return TestData.item().name(name).ref("gid://shopify/ProductVariant/" + name).target(targetPrice)
+        .id(ids.incrementAndGet()).owner(TestData.person(name)).build();
   }
 
   /** The check loads these items, then reloads each by id before saving (unchanged here). */
@@ -98,12 +88,9 @@ class PriceCheckServiceTest {
 
   @Test
   void asksEachItemsOwnPlatformForItsPrice() {
-    WatchedItem woo = new WatchedItem(
-        StorePlatform.WOOCOMMERCE, "shop.example.com", "929988", "Bottle",
-        new BigDecimal("20.00"), "https://shop.example.com/product/bottle/");
-    ReflectionTestUtils.setField(woo, "id", ids.incrementAndGet());
+    WatchedItem woo = TestData.wooItem().id(ids.incrementAndGet()).build();
     givenWatched(woo);
-    when(wooSource.fetchPrice("shop.example.com", "929988")).thenReturn(new BigDecimal("18.99"));
+    when(wooSource.fetchPrice("shop.example.com", "101")).thenReturn(new BigDecimal("18.99"));
 
     service.checkAll();
 
@@ -237,7 +224,7 @@ class PriceCheckServiceTest {
   @Test
   void aDemoItemAtItsTargetCountsAsAlertedWithoutAnEmail() {
     WatchedItem item = item("blanket", "100.00");
-    item.setOwner(new AppUser(AppUser.DEMO_PROVIDER, "d", "demo@pricewatch.invalid", "Demo", null, Instant.now()));
+    item.setOwner(TestData.demoVisitor("d"));
     givenWatched(item);
     givenCurrentPrice(item, "90.00");
 
