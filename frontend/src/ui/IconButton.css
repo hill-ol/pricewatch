@@ -12,8 +12,8 @@
 }
 
 .icon-button:hover:not(:disabled) {
-    color: var(--color-accent-text);
-    background: var(--color-accent-soft);
+    color: var(--color-text);
+    background: var(--color-background-shade);
 }
 
 .icon-button:focus-visible {
@@ -28,12 +28,12 @@
 
 .icon-button--sm {
     padding: 4px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-small);
 }
 
 .icon-button--md {
     padding: 6px;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-medium);
 }
 
 /* Touch screens: grow the tappable area to about 44px (a comfortable fingertip) with an invisible

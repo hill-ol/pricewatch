@@ -13,12 +13,11 @@
     gap: 12px;
     padding: 8px 8px 8px 14px;
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-medium);
 }
 
 .promo-codes__row--valid {
-    border-color: var(--color-accent-border);
-    background: var(--color-accent-tint);
+    background: var(--color-background-shade);
 }
 
 .promo-codes__code {
@@ -38,7 +37,7 @@
 }
 
 .promo-codes__row--valid .promo-codes__status {
-    color: var(--color-accent-text);
+    color: var(--color-text);
     font-weight: 600;
 }
 

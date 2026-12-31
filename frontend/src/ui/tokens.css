@@ -20,20 +20,14 @@
 
     /* Deal accent */
     --color-accent: #b84a30;
-    --color-accent-hover: #9a3b25;
     --color-accent-text: #963923;
-    --color-accent-soft: #f6e3dc;
-    --color-accent-tint: #faeee9;
-    --color-accent-border: #e8c1b4;
-    --color-accent-border-soft: #efd3c9;
     --color-deal-fill: var(--color-accent);
 
-    --color-highlight: var(--color-accent);
-    --color-icon-decorative: #9a9ea8;
 
     /* --- Text --- */
     --color-text: #16181d;
     --color-text-muted: #5d6270;
+    --color-primary-hover: #33363d;
 
     /* --- Surfaces --- */
     --color-surface: #ffffff;
@@ -41,8 +35,6 @@
     --color-background-shade: #f6f6f3;
     --color-border: #dcdcd6;
     --color-rule-strong: var(--color-text);
-    --color-chip-background: #f4f4f1;
-    --color-chip-border: #dcdcd6;
     --color-overlay: rgba(22, 24, 29, 0.45);
 
     /* --- Statusr --- */
@@ -50,7 +42,6 @@
     --color-status-pending-text: #5d6270;
     --color-status-watching-bg: #eeeeea;
     --color-status-watching-text: #3d424c;
-    --color-status-info-tint: #f6f6f3;
 
     /* --- Feedback --- */
     --color-danger-text: #a3202d;
@@ -66,19 +57,11 @@
     --radius-medium: 8px;
     --radius-large: 12px;
     --radius-pill: 999px;
-    --radius-xs: var(--radius-small);
-    --radius-sm: var(--radius-small);
-    --radius-md: var(--radius-medium);
-    --radius-lg: var(--radius-medium);
-    --radius-xl: var(--radius-medium);
-    --radius-card: var(--radius-medium);
-    --radius-dialog: var(--radius-large);
 
     /* --- Elevation --- */
-    --shadow-card-hover: 0 6px 18px rgba(22, 24, 29, 0.08);
     --shadow-popover: 0 4px 12px rgba(22, 24, 29, 0.08);
     --shadow-dialog: 0 24px 48px rgba(22, 24, 29, 0.18);
-    --focus-ring: 0 0 0 3px rgba(184, 74, 48, 0.35);
+    --focus-ring: 0 0 0 3px rgba(22, 24, 29, 0.25);
 
     /* --- Motion --- */
     --duration-fast: 0.15s;

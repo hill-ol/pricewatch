@@ -1,8 +1,8 @@
 import type { HTMLAttributes, ReactNode } from 'react'
 import './Notice.css'
 
-/** accent: a neutral prompt or update · danger: something went wrong */
-export type NoticeTone = 'accent' | 'danger'
+/** note: a neutral prompt or update · danger: something went wrong */
+export type NoticeTone = 'note' | 'danger'
 /** banner: a tinted box · inline: plain colored text, e.g. under a form */
 export type NoticeVariant = 'banner' | 'inline'
 

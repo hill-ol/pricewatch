@@ -1,6 +1,6 @@
-.notice--accent {
-    --notice-ink: var(--color-accent-text);
-    --notice-tint: var(--color-accent-soft);
+.notice--note {
+    --notice-ink: var(--color-text);
+    --notice-tint: var(--color-background-shade);
 }
 
 .notice--danger {
@@ -27,7 +27,7 @@
     padding: 10px 14px;
     font-size: 14px;
     background: var(--notice-tint);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-medium);
 }
 
 /* inline: just colored text, for errors next to the thing they're about. */

@@ -15,7 +15,7 @@
 }
 
 .skeleton--text {
-    border-radius: var(--radius-xs);
+    border-radius: var(--radius-small);
 }
 
 .skeleton--pill {
@@ -25,7 +25,7 @@
 /* Full line height for layout, but only the middle is painted (Skeleton.tsx sets the padding). */
 .skeleton--line {
     background-clip: content-box;
-    border-radius: var(--radius-xs);
+    border-radius: var(--radius-small);
 }
 
 @keyframes skeleton-shimmer {

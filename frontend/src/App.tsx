@@ -112,7 +112,7 @@ function App({ me, onSignOut }: Props) {
             />
             {me.demo && (
                 <div className="demo-banner">
-                    <Notice tone="accent">
+                    <Notice tone="note">
                         You're in a demo with sample items. Store links are off, no emails are sent, and the
                         account is deleted a day after it started.
                     </Notice>

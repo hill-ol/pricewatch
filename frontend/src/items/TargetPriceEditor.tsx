@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
+import { PencilSimpleIcon } from '@phosphor-icons/react'
 import { describeError } from '../api'
 import { money } from '../format'
 import { Button } from '../ui/Button'
@@ -65,7 +66,13 @@ function TargetPriceEditor({ value, onSave }: Props) {
         return (
             <div className="target-editor">
                 <span className="target-editor__value">{money.format(value)}</span>
-                <Button variant="subtle" size="xs" onClick={startEditing} aria-label="Edit target price">
+                <Button
+                    variant="subtle"
+                    size="xs"
+                    icon={<PencilSimpleIcon size={14} />}
+                    onClick={startEditing}
+                    aria-label="Edit target price"
+                >
                     Edit
                 </Button>
             </div>

@@ -1,5 +1,6 @@
 import { use, useEffect, useRef, useState } from 'react'
 import type { MouseEvent, SyntheticEvent } from 'react'
+import { XIcon } from '@phosphor-icons/react'
 import type { PricePoint, WatchedItem } from '../types'
 import { describeError, getPriceHistory } from '../api'
 import { FeaturesContext } from '../account/features'
@@ -9,6 +10,7 @@ import BuyLink from './BuyLink'
 import { Button } from '../ui/Button'
 import { Collapse } from '../ui/Collapse'
 import { DisplayPrice } from '../ui/DisplayPrice'
+import { IconButton } from '../ui/IconButton'
 import { Notice } from '../ui/Notice'
 import { Skeleton } from '../ui/Skeleton'
 import { EXIT_DURATION_MS, prefersReducedMotion } from '../ui/motion'
@@ -154,9 +156,13 @@ function ItemDetails({ item, onClose, onUpdateTarget, onItemChange, onRemove }: 
                             <span>{productLabel(item)}</span>
                         </div>
                     </div>
-                    <Button variant="subtle" size="sm" className="details__close" onClick={close}>
-                        Close
-                    </Button>
+                    <IconButton
+                        label="Close"
+                        size="md"
+                        className="details__close"
+                        icon={<XIcon size={18} />}
+                        onClick={close}
+                    />
                 </header>
 
                 <section className="details__price" aria-label="Price">
@@ -250,7 +256,7 @@ function ItemDetails({ item, onClose, onUpdateTarget, onItemChange, onRemove }: 
                 <footer className="details__footer">
                     {confirmingRemove ? (
                         <Notice
-                            tone="accent"
+                            tone="note"
                             role="alertdialog"
                             aria-label={`Confirm removing ${item.name}`}
                             className="details__confirm"

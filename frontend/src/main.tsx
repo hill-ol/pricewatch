@@ -10,9 +10,8 @@ import './ui/tokens.css'
 import './index.css'
 import AccountGate from './account/AccountGate.tsx'
 
-// App-wide icon defaults. "bold" keeps small icons (12-16px) as legible as the text beside them;
-// decorative icons opt into weight="duotone" individually.
-const iconDefaults = { weight: 'bold' as const }
+// App-wide icon weight: thin, so an icon is never heavier than the text beside it.
+const iconDefaults = { weight: 'regular' as const }
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>

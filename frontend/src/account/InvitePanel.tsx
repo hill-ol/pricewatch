@@ -15,7 +15,7 @@ import { useLoad } from '../ui/useLoad'
 import './InvitePanel.css'
 
 const STATUS: Record<Invite['status'], { label: string; tone: BadgeTone }> = {
-    OPEN: { label: 'Open', tone: 'accent' },
+    OPEN: { label: 'Open', tone: 'active' },
     USED: { label: 'Used', tone: 'pending' },
     EXPIRED: { label: 'Expired', tone: 'watching' },
 }

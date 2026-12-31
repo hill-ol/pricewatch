@@ -5,22 +5,35 @@
     padding: 24px;
 }
 
-.sign-in__card {
+.sign-in__page {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 16px;
-    max-width: 440px;
-    padding: 40px 32px;
-    text-align: center;
+    align-items: flex-start;
+    gap: 20px;
+    width: min(100%, 560px);
 }
 
-.sign-in__card h1,
-.sign-in__card p {
+.sign-in__page p {
     margin: 0;
 }
 
-.sign-in__card p {
+.sign-in__title {
+    align-self: stretch;
+    margin: 0;
+    padding-bottom: 10px;
+    border-bottom: 4px solid var(--color-rule-strong);
+    font-size: clamp(56px, 14vw, 96px);
+    line-height: var(--line-height-masthead);
+    letter-spacing: var(--letter-spacing-masthead);
+}
+
+/* Like the masthead: a thin rule 3px under the thick one, pulled up past the page's gap. */
+.sign-in__page .sign-in__dateline {
+    align-self: stretch;
+    max-width: none;
+    margin-top: -17px;
+    padding: 8px 0 10px;
+    border-bottom: 1px solid var(--color-rule-strong);
     color: var(--color-text-muted);
 }
 
@@ -28,7 +41,7 @@
 .sign-in__demo {
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: flex-start;
     gap: 12px;
     align-self: stretch;
     margin-top: 8px;

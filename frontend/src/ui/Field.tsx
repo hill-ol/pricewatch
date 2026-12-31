@@ -1,5 +1,4 @@
 import { useId } from 'react'
-import type { ReactNode } from 'react'
 import { Input } from './Input'
 import type { InputProps } from './Input'
 import './Field.css'
@@ -10,15 +9,13 @@ export type FieldProps = Omit<InputProps, 'id' | 'size'> & {
     hint?: string
     /** Error under the input; also marks the input invalid. Several messages can be separated by newlines. */
     error?: string | null
-    /** Decorative icon inside the input, on the left, e.g. <LinkIcon size={16} />. */
-    icon?: ReactNode
 }
 
 /**
  * A labeled input. It wires up accessibility itself: the label is linked to the input, and the hint
  * and error are announced with it (aria-describedby), with aria-invalid set while there is an error.
  */
-export function Field({ label, hint, error, icon, className, ...inputProps }: FieldProps) {
+export function Field({ label, hint, error, className, ...inputProps }: FieldProps) {
     const id = useId()
     const hintId = hint ? `${id}-hint` : undefined
     const errorId = error ? `${id}-error` : undefined
@@ -29,12 +26,7 @@ export function Field({ label, hint, error, icon, className, ...inputProps }: Fi
             <label className="field__label" htmlFor={id}>
                 {label}
             </label>
-            <div className={icon ? 'field__control field__control--with-icon' : 'field__control'}>
-                {icon && (
-                    <span className="field__icon" aria-hidden="true">
-                        {icon}
-                    </span>
-                )}
+            <div className="field__control">
                 <Input id={id} aria-describedby={describedBy} aria-invalid={error ? true : undefined} {...inputProps} />
             </div>
             {error && (

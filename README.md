@@ -6,23 +6,24 @@ A self-hosted price tracker for Shopify and WooCommerce stores. Paste a product 
 
 **Live demo:** [pricewatch.oliviahill.dev](https://pricewatch.oliviahill.dev). Click **Try the demo** to get a throwaway account with sample items, no sign-in needed.
 
-![The PriceWatch dashboard: an "Add product" form beside two watched items, one at its target price with a Purchase button, one still $25 above its target](docs/dashboard.jpg)
+![The PriceWatch front page: a "Watchlist" masthead with the date and deal count, a slim add bar, the best deal as a rust lead story with a big price and a ruler to the target, and the other items in an "Also watching" column](docs/dashboard.jpg)
 
 ## Features
 
 - **Accounts by invite.** Sign in with Google. The admin makes single-use invite links, optionally locked to one email, sees who used each one, and can revoke them. Everyone's items, codes and alerts are their own.
 - **Try the demo.** Visitors without an invite can open a throwaway demo account with sample items, price history and discount codes. Each visitor gets their own, it sends no emails, and it's deleted after a day. It's off unless `PRICEWATCH_DEMO=true`.
+- **A front page for your watchlist.** The best deal leads as a big story, with a ruler from the price you started at to your target. Everything else lines up beside it, closest to its target first.
 - **Track Shopify and WooCommerce products.** Paste a product URL and PriceWatch reads the price from the store's public API (Shopify's Storefront GraphQL API or WooCommerce's Store API). No scraping and no API key. The link is checked against the store when you add it, so links from other sites, or to a product the store doesn't have, are turned away with a clear message.
 - **Scheduled checks with full history.** A new item is checked as soon as it's added, then every 6 hours (configurable), and every result is kept as price history.
 - **One alert per price drop.** You get one email when an item reaches your target, sent to the Google account you signed in with. If the price climbs back above it, the alert re-arms for the next drop; if an email fails, it's retried on the next run.
 - **Discount codes (Shopify stores).** Add a code to an item and PriceWatch checks it against the store's cart right away. Alerts use the price with the best working code, codes are rechecked on every run, and the Purchase button applies the code for you.
 - **Codes from store emails (admin only).** Each store gets its own Gmail address (`you+pw-<store>@gmail.com`). Sign up for the store's emails with it, and PriceWatch reads what arrives, checks any codes it finds, and adds the ones that work. They're read from the admin's Gmail, so only the admin has them.
-- **Details view.** Click any item for an interactive price chart (with your target line and a marker on the lowest price seen), lowest and highest prices, and a log of every price change.
+- **Details view.** Click any item for the price you'd pay (best code included), when it last changed ("Was $78 until Dec 19"), and an interactive price chart titled with what changed, with labeled Now and Target lines and the biggest drop highlighted. Below it are the lowest and highest prices, a log of every price change, and a Remove button.
 - **Edit targets in place.** Change a target price from the details view; the alert state updates to match.
 - **Works on phones.** The layout adapts down to 320px wide, with full-width buttons and larger tap areas on touch screens.
-- **Thoughtful UI touches.** Loading skeletons shaped like the real content, smooth open and close transitions, and a small confetti celebration the first time an item hits its target. All motion respects the system "reduce motion" setting.
+- **Thoughtful UI touches.** Loading skeletons shaped like the real content and smooth open and close transitions. All motion respects the system "reduce motion" setting.
 
-![The details view for one item: current, target, lowest and highest prices, a price-history chart with the target line, and a list of recent price changes](docs/details.jpg)
+![The details view for one item: a big price with the target beside it, a "Was $78 until Dec 19" line, a chart titled "Down $6 since Dec 1" with Now and Target labels, and a list of price changes](docs/details.jpg)
 
 ## Tech stack
 
@@ -30,11 +31,11 @@ A self-hosted price tracker for Shopify and WooCommerce stores. Paste a product 
 |----------|------|
 | Backend  | Java 21, Spring Boot 4 (Web MVC, Data JPA, Validation, Mail, Scheduling, Actuator), Spring Security with Google sign-in, Spring Session |
 | Database | PostgreSQL 17, schema managed by Flyway migrations |
-| Frontend | React 19, TypeScript, Vite, Phosphor Icons |
+| Frontend | React 19, TypeScript, Vite, Vitest, Phosphor Icons |
 | External | Shopify Storefront GraphQL API, WooCommerce Store API, Google sign-in (OpenID Connect), Gmail (SMTP for alerts, IMAP for store emails) |
 | Packaging | Docker: one image serves the API and the built frontend, published to GitHub Container Registry |
 | Hosting  | One AWS Lightsail server running Docker Compose: Caddy for automatic https, the app, Postgres and nightly backups |
-| CI/CD    | GitHub Actions: backend tests on a real Postgres (Testcontainers), frontend lint and build, Docker image build and health check, then a deploy over SSH on every push to main |
+| CI/CD    | GitHub Actions: backend tests on a real Postgres (Testcontainers), frontend lint, tests and build, Docker image build and health check, then a deploy over SSH on every push to main |
 
 ## How it works
 
@@ -64,10 +65,10 @@ React UI ──REST──▶ WatchedItemController ──▶ WatchedItemService 
 
 The UI is built from a small in-app component library in [`frontend/src/ui`](frontend/src/ui):
 
-- **Design tokens** ([`tokens.css`](frontend/src/ui/tokens.css)): every color, radius, shadow, font and timing value lives in one file, so a palette change is a single-file edit. All text colors meet WCAG AA contrast.
-- **Components:** `Button`, `IconButton`, `Badge`, `Card`, `Field`, `Input`, `Notice`, `Collapse`, `Skeleton`, `Confetti`, `CopyValue` and `LogoMark`, plus a `useLoad` hook for loading data when a view opens.
+- **Design tokens** ([`tokens.css`](frontend/src/ui/tokens.css)): every color, radius, shadow, font and timing value lives in one file, so a palette change is a single-file edit. The palette is ink on white paper, with one accent color, rust, kept for prices at or under target so it always means a deal. All text colors meet WCAG AA contrast.
+- **Components:** `Button`, `IconButton`, `Badge`, `Card`, `Field`, `Input`, `Notice`, `Collapse`, `Skeleton`, `DisplayPrice` (a large price with raised cents, read out as a normal price) and `CopyValue`, plus a `useLoad` hook for loading data when a view opens.
 - **Accessibility built in:** `IconButton` requires a label, `Field` links its label, hint and error to the input automatically, notices announce themselves to screen readers, and every control has a visible keyboard focus style.
-- **Typography:** Bodoni Moda for the page title and Public Sans for everything else, both self-hosted (no calls to Google Fonts).
+- **Typography:** Bodoni Moda for the masthead and the big prices, and Public Sans for everything else, both self-hosted (no calls to Google Fonts). Icons are small and thin, and only on actions.
 
 ## Running locally
 
@@ -281,7 +282,7 @@ Errors use [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details, f
 
 ## Tests
 
-The backend has 235 tests, each at the level that fits what it checks:
+The backend has 236 tests, each at the level that fits what it checks:
 
 | Level | Covers |
 |-------|--------|
@@ -298,11 +299,12 @@ cd backend
 ./mvnw test
 ```
 
-On every push, CI also lints and builds the frontend, and builds the Docker image and checks that it starts healthy:
+The frontend has Vitest unit tests for the watchlist's order, the status lines and the price history findings. On every push, CI runs them, lints and builds the frontend, and builds the Docker image and checks that it starts healthy:
 
 ```bash
 cd frontend
 npm run lint
+npm test
 npm run build
 ```
 
@@ -327,8 +329,8 @@ backend/src/main/resources/db/migration/
 frontend/src/
   account/      sign-in screen, user menu, invite panel, what each account can use
   ui/           design tokens and the component library
-  items/        item card, details view, price chart, target editor
-  components/   page header and the add-item form
+  items/        front page lead story and side column, details view, price chart, and the item status and price history logic
+  components/   masthead header and the add bar
   api.ts        every call to the backend, with typed errors
 Dockerfile      builds the frontend and backend into one image
 deploy/         production compose file, Caddy config and the deploy, backup and server setup scripts

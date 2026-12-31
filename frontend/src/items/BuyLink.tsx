@@ -18,7 +18,7 @@ function discountUrl(productUrl: string, code: string): string {
 }
 
 // Primary "Purchase" call to action, shown wherever an item has hit its target price.
-// Stops click propagation so it can sit inside clickable containers like ItemCard.
+// Stops click propagation so it can sit inside clickable containers like the front page rows.
 function BuyLink({ url, code, className }: Props) {
     const label = code ? `Purchase with ${code}` : 'Purchase'
     if (!use(FeaturesContext).storeLinks) {

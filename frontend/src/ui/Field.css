@@ -10,22 +10,7 @@
 }
 
 .field__control {
-    position: relative;
     display: flex;
-}
-
-.field__control--with-icon .input {
-    padding-left: 36px;
-}
-
-.field__icon {
-    position: absolute;
-    left: 12px;
-    top: 50%;
-    display: inline-flex;
-    transform: translateY(-50%);
-    color: var(--color-icon-decorative);
-    pointer-events: none;
 }
 
 .field__hint {

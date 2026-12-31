@@ -13,8 +13,8 @@
     height: 32px;
     border-radius: var(--radius-pill);
     object-fit: cover;
-    background: var(--color-accent-soft);
-    color: var(--color-accent-text);
+    background: var(--color-background-shade);
+    color: var(--color-text);
     font-weight: var(--font-weight-heading);
 }
 

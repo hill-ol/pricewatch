@@ -8,8 +8,8 @@ type Props = {
     className?: string
 }
 
-// Item name that links out to the product page, used as the title on the card and in the details modal.
-// Stops click propagation so it can sit inside clickable containers like ItemCard.
+// Item name that links out to the product page, used as the title in the details dialog.
+// Stops click propagation so it can sit inside clickable containers like the front page rows.
 // A soft underline marks it as a link (the typography rules rule out an arrow after links).
 function ProductLink({ url, name, className = '' }: Props) {
     if (!use(FeaturesContext).storeLinks) return <span className={className}>{name}</span>

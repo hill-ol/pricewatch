@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import { describeError, isDemoOn, startDemo } from '../api'
 import { Button, ButtonLink } from '../ui/Button'
-import { Card } from '../ui/Card'
-import { LogoMark } from '../ui/LogoMark'
 import { Notice } from '../ui/Notice'
 import { useLoad } from '../ui/useLoad'
 import './SignIn.css'
@@ -43,14 +41,15 @@ export default function SignIn({ refusal, unreachable, onRetry, onDemoStarted }:
 
     return (
         <main className="sign-in">
-            <Card className="sign-in__card">
-                <LogoMark size="lg" />
-                <h1>PriceWatch</h1>
-                <p>Watch prices on Shopify and WooCommerce stores and get an email when one drops to your target.</p>
+            <div className="sign-in__page">
+                <h1 className="sign-in__title">PriceWatch</h1>
+                <p className="sign-in__dateline">
+                    Watch prices on Shopify and WooCommerce stores and get an email when one drops to your target.
+                </p>
                 {unreachable ? (
                     <>
-                        <Notice tone="danger">Couldn't reach the server. Make sure the backend is running, then try again.</Notice>
-                        <Button onClick={onRetry}>Retry</Button>
+                        <Notice tone="danger">Couldn't reach PriceWatch. Check your connection, then try again.</Notice>
+                        <Button onClick={onRetry}>Try again</Button>
                     </>
                 ) : (
                     <>
@@ -69,7 +68,7 @@ export default function SignIn({ refusal, unreachable, onRetry, onDemoStarted }:
                         )}
                     </>
                 )}
-            </Card>
+            </div>
         </main>
     )
 }

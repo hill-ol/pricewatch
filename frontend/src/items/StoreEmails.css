@@ -9,9 +9,9 @@
     justify-content: space-between;
     gap: 12px;
     padding: 10px 14px;
-    border: 1px solid var(--color-accent-border);
-    border-radius: var(--radius-md);
-    background: var(--color-accent-tint);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-medium);
+    background: var(--color-background-shade);
 }
 
 .store-emails__action {
