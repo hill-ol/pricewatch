@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { PointerEvent } from 'react'
 import type { PricePoint } from '../types'
 import { dateTime, money, shortDate, shortTime } from '../format'
+import { biggestDrop, priceMoves } from './priceHistory'
 import './PriceChart.css'
 
 type Props = {
@@ -51,16 +52,18 @@ function PriceChart({ points, targetPrice }: Props) {
     const y = (price: number) => plotBottom - ((price - yMin) / (yMax - yMin)) * (plotBottom - plotTop)
 
     const coords = points.map((p, i) => [x(times[i]), y(p.price)] as const)
-    // The lowest price gets a little sparkle. With ties, the most recent one wins.
-    const lowestIndex = prices.lastIndexOf(Math.min(...prices))
-    const [lowX, lowY] = coords[lowestIndex]
     const linePath = coords.map(([cx, cy], i) => `${i === 0 ? 'M' : 'L'}${cx},${cy}`).join(' ')
-    const areaPath = `${linePath} L${coords[coords.length - 1][0]},${plotBottom} L${coords[0][0]},${plotBottom} Z`
+    const drop = biggestDrop(priceMoves(points))
+    const [nowX, nowY] = coords[coords.length - 1]
 
     const yTicks = niceTicks(yMin, yMax)
     const xTicks = [t0, t0 + timeSpan / 2, tEnd]
     const formatTick = timeSpan < 1.5 * DAY_MS ? shortTime : shortDate
     const targetY = y(targetPrice)
+    // Each label sits on the far side from the other, so they never overlap.
+    const nowAbove = nowY <= targetY
+    const targetLabelY = nowAbove ? targetY + 16 : targetY - 6
+    const nowLabelY = nowAbove ? Math.max(nowY - 10, plotTop + 10) : Math.min(nowY + 20, plotBottom - 4)
 
     function handlePointerMove(event: PointerEvent<SVGSVGElement>) {
         const rect = event.currentTarget.getBoundingClientRect()
@@ -85,13 +88,6 @@ function PriceChart({ points, targetPrice }: Props) {
                 role="img"
                 aria-label={`Price history chart with ${points.length} checks`}
             >
-                <defs>
-                    <linearGradient id="price-chart-fill" x1="0" x2="0" y1="0" y2="1">
-                        <stop offset="0%" stopColor="var(--color-accent)" stopOpacity="0.18" />
-                        <stop offset="100%" stopColor="var(--color-accent)" stopOpacity="0" />
-                    </linearGradient>
-                </defs>
-
                 {yTicks.map((tick) => (
                     <g key={tick}>
                         <line className="price-chart__grid" x1={plotLeft} x2={plotRight} y1={y(tick)} y2={y(tick)} />
@@ -114,18 +110,25 @@ function PriceChart({ points, targetPrice }: Props) {
                 ))}
 
                 <line className="price-chart__target" x1={plotLeft} x2={plotRight} y1={targetY} y2={targetY} />
-                <text className="price-chart__target-label" x={plotRight} y={targetY - 6} textAnchor="end">
-                    Target {money.format(targetPrice)}
-                </text>
 
-                <path className="price-chart__area" d={areaPath} />
                 <path className="price-chart__line" d={linePath} />
 
-                <g className="price-chart__lowest" transform={`translate(${lowX}, ${lowY})`}>
-                    <title>Lowest price seen</title>
-                    <circle r={3.5} />
-                    <path className="price-chart__sparkle" d="M0 -30 L2.6 -20.6 L10 -18 L2.6 -15.4 L0 -6 L-2.6 -15.4 L-10 -18 L-2.6 -20.6 Z" />
-                </g>
+                {drop && (
+                    <line
+                        className="price-chart__drop"
+                        x1={coords[drop.index - 1][0]}
+                        y1={coords[drop.index - 1][1]}
+                        x2={coords[drop.index][0]}
+                        y2={coords[drop.index][1]}
+                    />
+                )}
+                <circle className="price-chart__now" cx={nowX} cy={nowY} r={3.5} />
+                <text className="price-chart__now-label" x={nowX} y={nowLabelY} textAnchor="end">
+                    Now {money.format(points[points.length - 1].price)}
+                </text>
+                <text className="price-chart__target-label" x={plotRight} y={targetLabelY} textAnchor="end">
+                    Target {money.format(targetPrice)}
+                </text>
 
                 {active && (
                     <g>

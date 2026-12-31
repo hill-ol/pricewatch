@@ -1,10 +1,8 @@
 import { useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
-import { CheckIcon, PencilSimpleIcon, XIcon } from '@phosphor-icons/react'
 import { describeError } from '../api'
 import { money } from '../format'
 import { Button } from '../ui/Button'
-import { IconButton } from '../ui/IconButton'
 import { Input } from '../ui/Input'
 import { Notice } from '../ui/Notice'
 import './TargetPriceEditor.css'
@@ -67,12 +65,9 @@ function TargetPriceEditor({ value, onSave }: Props) {
         return (
             <div className="target-editor">
                 <span className="target-editor__value">{money.format(value)}</span>
-                <IconButton
-                    label="Edit target price"
-                    title="Edit target"
-                    icon={<PencilSimpleIcon size={14} />}
-                    onClick={startEditing}
-                />
+                <Button variant="subtle" size="xs" onClick={startEditing} aria-label="Edit target price">
+                    Edit
+                </Button>
             </div>
         )
     }
@@ -100,9 +95,8 @@ function TargetPriceEditor({ value, onSave }: Props) {
             <div className="target-editor__actions">
                 <Button
                     type="submit"
-                    variant="ghost"
+                    variant="secondary"
                     size="xs"
-                    icon={<CheckIcon size={14} />}
                     disabled={!valid || saving}
                     busy={saving}
                     aria-label="Save target price"
@@ -112,7 +106,6 @@ function TargetPriceEditor({ value, onSave }: Props) {
                 <Button
                     variant="subtle"
                     size="xs"
-                    icon={<XIcon size={14} />}
                     onClick={cancel}
                     disabled={saving}
                     aria-label="Cancel editing"

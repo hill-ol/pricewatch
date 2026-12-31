@@ -31,16 +31,37 @@
     fill: var(--color-text-muted);
 }
 
-.price-chart__area {
-    fill: url(#price-chart-fill);
-}
-
 .price-chart__line {
     fill: none;
-    stroke: var(--color-accent);
-    stroke-width: 2.5;
+    stroke: var(--color-text);
+    stroke-width: 2;
     stroke-linejoin: round;
     stroke-linecap: round;
+}
+
+.price-chart__drop {
+    stroke: var(--color-accent);
+    stroke-width: 4;
+    stroke-linecap: round;
+}
+
+.price-chart__now {
+    fill: var(--color-text);
+}
+
+.price-chart__now-label {
+    font-size: 12px;
+    font-weight: 600;
+    fill: var(--color-text);
+}
+
+/* A paper-colored outline keeps the labels readable where a line runs through them. */
+.price-chart__target-label,
+.price-chart__now-label {
+    paint-order: stroke;
+    stroke: var(--color-surface);
+    stroke-width: 4px;
+    stroke-linejoin: round;
 }
 
 .price-chart__guide {
@@ -51,7 +72,7 @@
 
 .price-chart__dot {
     fill: var(--color-surface);
-    stroke: var(--color-accent);
+    stroke: var(--color-text);
     stroke-width: 2.5;
 }
 
@@ -85,36 +106,6 @@
     color: var(--color-text);
 }
 
-/* The lowest price seen: a dot on the line and a twinkling sparkle above it. */
-.price-chart__lowest circle {
-    fill: var(--color-highlight);
-}
-
-.price-chart__sparkle {
-    fill: var(--color-highlight);
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: sparkle-twinkle 2.4s ease-in-out infinite;
-}
-
-@keyframes sparkle-twinkle {
-    0%,
-    100% {
-        opacity: 1;
-        transform: scale(1) rotate(0deg);
-    }
-    50% {
-        opacity: 0.55;
-        transform: scale(0.75) rotate(15deg);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .price-chart__sparkle {
-        animation: none;
-    }
-}
-
 /* Phones: the chart's SVG scales down to about half size, and its text and lines shrink with it
    (12px labels would render near 7px). These sizes are in SVG units, so they come out around 11px. */
 @media (max-width: 600px) {
@@ -123,7 +114,8 @@
     }
 
     .price-chart__axis,
-    .price-chart__target-label {
+    .price-chart__target-label,
+    .price-chart__now-label {
         font-size: 21px;
     }
 
@@ -133,5 +125,9 @@
 
     .price-chart__target {
         stroke-width: 2.5;
+    }
+
+    .price-chart__drop {
+        stroke-width: 6.5;
     }
 }

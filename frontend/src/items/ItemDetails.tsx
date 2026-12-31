@@ -1,16 +1,14 @@
 import { use, useEffect, useRef, useState } from 'react'
 import type { MouseEvent, SyntheticEvent } from 'react'
-import { ArrowDownIcon, ArrowUpIcon, CaretDownIcon, CaretUpIcon, XIcon } from '@phosphor-icons/react'
 import type { PricePoint, WatchedItem } from '../types'
 import { describeError, getPriceHistory } from '../api'
 import { FeaturesContext } from '../account/features'
 import { dateTime, money, shopDomain, shortDate } from '../format'
-import { currentPrice, isAtTarget, usesCode } from './itemStatus'
+import { currentPrice, isAtTarget, statusLine, usesCode } from './itemStatus'
 import BuyLink from './BuyLink'
 import { Button } from '../ui/Button'
 import { Collapse } from '../ui/Collapse'
-import { Card } from '../ui/Card'
-import { IconButton } from '../ui/IconButton'
+import { DisplayPrice } from '../ui/DisplayPrice'
 import { Notice } from '../ui/Notice'
 import { Skeleton } from '../ui/Skeleton'
 import { EXIT_DURATION_MS, prefersReducedMotion } from '../ui/motion'
@@ -20,6 +18,8 @@ import StoreEmails from './StoreEmails'
 import ProductLink from './ProductLink'
 import { productLabel, supportsCodes } from './platform'
 import TargetPriceEditor from './TargetPriceEditor'
+import { extremes, priceMoves, trendTitle } from './priceHistory'
+import type { PriceMove } from './priceHistory'
 import './ItemDetails.css'
 
 const CHANGES_PREVIEW_COUNT = 5
@@ -32,31 +32,23 @@ type Props = {
     onRemove: (id: number) => Promise<void>
 }
 
-type PriceChange = {
-    point: PricePoint
-    delta: number | null
+type ChangeRow = {
+    at: string
+    price: number
+    note: string
+    drop: boolean
 }
 
-function priceChanges(points: PricePoint[]): PriceChange[] {
-    const changes: PriceChange[] = []
-    points.forEach((point, i) => {
-        if (i === 0) {
-            changes.push({ point, delta: null })
-        } else if (point.price !== points[i - 1].price) {
-            changes.push({ point, delta: point.price - points[i - 1].price })
-        }
-    })
-    return changes.reverse()
-}
-
-/** Placeholder for a stat value and its date while the history loads. */
-function StatSkeleton() {
-    return (
-        <>
-            <Skeleton width={72} height={26} />
-            <Skeleton width={44} height={12} />
-        </>
-    )
+// Newest first, ending with the first check.
+function changeRows(points: PricePoint[], moves: PriceMove[]): ChangeRow[] {
+    if (points.length === 0) return []
+    const rows = moves.toReversed().map((move) => ({
+        at: move.at,
+        price: move.to,
+        note: `${move.to < move.from ? '−' : '+'}${money.format(Math.abs(move.to - move.from))}`,
+        drop: move.to < move.from,
+    }))
+    return [...rows, { at: points[0].checkedAt, price: points[0].price, note: 'Started tracking', drop: false }]
 }
 
 function ItemDetails({ item, onClose, onUpdateTarget, onItemChange, onRemove }: Props) {
@@ -126,24 +118,18 @@ function ItemDetails({ item, onClose, onUpdateTarget, onItemChange, onRemove }: 
         if (event.target === event.currentTarget) close()
     }
 
-    const lowest = points?.length ? points.reduce((a, b) => (b.price < a.price ? b : a)) : null
-    const highest = points?.length ? points.reduce((a, b) => (b.price > a.price ? b : a)) : null
+    const price = currentPrice(item)
     const loading = !failed && points === null
-    const changes = points ? priceChanges(points) : []
+    const moves = points ? priceMoves(points) : []
+    const lastMove = moves.at(-1)
+    const range = points ? extremes(points) : null
+    const changes = points ? changeRows(points, moves) : []
     const hiddenChangeCount = changes.length - CHANGES_PREVIEW_COUNT
-    // One row of the price changes list; the first few always show, the rest expand with "Show all".
-    const renderChange = ({ point, delta }: PriceChange) => (
-        <li key={point.checkedAt}>
-            <span className="details__change-date">{dateTime.format(new Date(point.checkedAt))}</span>
-            <span className="details__change-price">{money.format(point.price)}</span>
-            {delta === null ? (
-                <span className="details__delta">Started tracking</span>
-            ) : (
-                <span className={`details__delta ${delta < 0 ? 'details__delta--down' : ''}`}>
-                    {delta < 0 ? <ArrowDownIcon size={12} /> : <ArrowUpIcon size={12} />}
-                    {money.format(Math.abs(delta))}
-                </span>
-            )}
+    const renderChange = (row: ChangeRow) => (
+        <li key={row.at}>
+            <span className="details__change-date">{dateTime.format(new Date(row.at))}</span>
+            <span className="details__change-price">{money.format(row.price)}</span>
+            <span className={row.drop ? 'details__delta details__delta--down' : 'details__delta'}>{row.note}</span>
         </li>
     )
 
@@ -168,64 +154,44 @@ function ItemDetails({ item, onClose, onUpdateTarget, onItemChange, onRemove }: 
                             <span>{productLabel(item)}</span>
                         </div>
                     </div>
-                    <IconButton
-                        label="Close"
-                        size="md"
-                        className="details__close"
-                        icon={<XIcon size={20} />}
-                        onClick={close}
-                    />
+                    <Button variant="subtle" size="sm" className="details__close" onClick={close}>
+                        Close
+                    </Button>
                 </header>
 
-                <div className="details__stats">
-                    <Card variant="inset" className="details__stat">
-                        <span className="details__label">Current</span>
-                        <span className={isAtTarget(item) ? 'details__value details__value--accent' : 'details__value'}>
-                            {item.lastPrice === null ? '—' : money.format(item.lastPrice)}
-                        </span>
-                        {usesCode(item) && (
-                            <span className="details__sub">
-                                {money.format(currentPrice(item) ?? 0)} with {item.bestCode}
-                            </span>
+                <section className="details__price" aria-label="Price">
+                    <div className="details__now">
+                        {price !== null && (
+                            <DisplayPrice
+                                value={price}
+                                className={isAtTarget(item) ? 'details__big details__big--deal' : 'details__big'}
+                            />
                         )}
-                    </Card>
-                    <Card variant="inset" className="details__stat">
+                        {usesCode(item) && item.lastPrice !== null && (
+                            <p className="details__note">{money.format(item.lastPrice)} without {item.bestCode}</p>
+                        )}
+                        {lastMove && (
+                            <p className="details__note">
+                                Was {money.format(lastMove.from)} until {shortDate.format(new Date(lastMove.at))}.
+                            </p>
+                        )}
+                        <p className="details__status">{statusLine(item)}</p>
+                    </div>
+                    <div className="details__target">
                         <span className="details__label">Target</span>
                         <TargetPriceEditor
                             value={item.targetPrice}
                             onSave={(newTarget) => onUpdateTarget(item.id, newTarget)}
                         />
-                    </Card>
-                    <Card variant="inset" className="details__stat">
-                        <span className="details__label">Lowest seen</span>
-                        {loading ? (
-                            <StatSkeleton />
-                        ) : (
-                            <>
-                                <span className="details__value">{lowest ? money.format(lowest.price) : '—'}</span>
-                                {lowest && <span className="details__sub">{shortDate.format(new Date(lowest.checkedAt))}</span>}
-                            </>
-                        )}
-                    </Card>
-                    <Card variant="inset" className="details__stat">
-                        <span className="details__label">Highest seen</span>
-                        {loading ? (
-                            <StatSkeleton />
-                        ) : (
-                            <>
-                                <span className="details__value">{highest ? money.format(highest.price) : '—'}</span>
-                                {highest && <span className="details__sub">{shortDate.format(new Date(highest.checkedAt))}</span>}
-                            </>
-                        )}
-                    </Card>
-                </div>
+                    </div>
+                </section>
 
                 <section className="details__section">
                     <div className="details__section-heading">
-                        <h3>Price history</h3>
+                        <h3>{points && points.length >= 2 ? trendTitle(points) : 'Price history'}</h3>
                         {points && points.length > 0 && (
                             <span className="details__sub">
-                                {points.length} checks since {shortDate.format(new Date(points[0].checkedAt))}
+                                {points.length} {points.length === 1 ? 'check' : 'checks'}
                             </span>
                         )}
                     </div>
@@ -241,6 +207,12 @@ function ItemDetails({ item, onClose, onUpdateTarget, onItemChange, onRemove }: 
                         <p className="details__empty">The chart fills in after a couple of price checks. Check back soon.</p>
                     )}
                     {points && points.length >= 2 && <PriceChart points={points} targetPrice={item.targetPrice} />}
+                    {range && range.lowest.price !== range.highest.price && (
+                        <p className="details__sub">
+                            Lowest {money.format(range.lowest.price)} on {shortDate.format(new Date(range.lowest.checkedAt))}.
+                            Highest {money.format(range.highest.price)} on {shortDate.format(new Date(range.highest.checkedAt))}.
+                        </p>
+                    )}
                 </section>
 
                 {changes.length > 0 && (
@@ -259,14 +231,13 @@ function ItemDetails({ item, onClose, onUpdateTarget, onItemChange, onRemove }: 
                                 variant="ghost"
                                 size="sm"
                                 className="details__show-all"
-                                iconEnd={showAllChanges ? <CaretUpIcon size={16} /> : <CaretDownIcon size={16} />}
                                 onClick={() => setShowAllChanges((shown) => !shown)}
                                 aria-expanded={showAllChanges}
                             >
                                 {showAllChanges ? 'Show fewer' : `Show all ${changes.length} changes`}
                             </Button>
                         )}
-                        {changes.length === 1 && (
+                        {moves.length === 0 && (
                             <p className="details__sub">Holding steady so far: no price changes since tracking started.</p>
                         )}
                     </section>

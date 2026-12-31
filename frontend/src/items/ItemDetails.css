@@ -36,29 +36,6 @@
     font-size: 24px;
 }
 
-/* The close ✕ spins a quarter turn on hover or keyboard focus, and as the dialog closes. */
-.details__close svg {
-    transition: transform var(--duration-enter) var(--ease-out);
-}
-
-.details__close:hover svg,
-.details__close:focus-visible svg,
-.details--closing .details__close svg {
-    transform: rotate(90deg);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .details__close svg {
-        transition: none;
-    }
-
-    .details__close:hover svg,
-    .details__close:focus-visible svg,
-    .details--closing .details__close svg {
-        transform: none;
-    }
-}
-
 .details__meta {
     display: flex;
     flex-wrap: wrap;
@@ -68,41 +45,50 @@
     color: var(--color-text-muted);
 }
 
-.details__store {
-    background: var(--color-chip-background);
-    border: 1px solid var(--color-chip-border);
-    border-radius: var(--radius-xs);
-    padding: 1px 6px;
-}
-
-
-
-.details__stats {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 12px;
-}
-
-.details__stat {
+.details__price {
     display: flex;
-    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.details__now {
+    display: grid;
+    gap: 4px;
+}
+
+.details__now p {
+    margin: 0;
+}
+
+.details__big {
+    margin-bottom: 6px;
+    font-size: clamp(56px, 10vw, 88px);
+}
+
+.details__big--deal {
+    color: var(--color-accent-text);
+}
+
+.details__note {
+    color: var(--color-text-muted);
+}
+
+.details__status {
+    font-weight: 600;
+}
+
+.details__target {
+    display: grid;
+    justify-items: end;
     gap: 2px;
-    padding: 12px 14px;
 }
 
 .details__label {
     font-size: 13px;
     color: var(--color-text-muted);
-}
-
-.details__value {
-    font-size: 20px;
-    font-weight: 600;
-    letter-spacing: var(--letter-spacing-numerals);
-}
-
-.details__value--accent {
-    color: var(--color-accent);
 }
 
 .details__sub {
@@ -214,9 +200,13 @@
         font-size: 21px;
     }
 
-    .details__stats {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 8px;
+    .details__price {
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .details__target {
+        justify-items: start;
     }
 
     .details__changes li {
