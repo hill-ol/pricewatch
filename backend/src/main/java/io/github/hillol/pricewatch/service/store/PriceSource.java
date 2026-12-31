@@ -10,7 +10,7 @@ public interface PriceSource {
   StorePlatform platform();
 
   /**
-   * Prices a pasted link once to prove it can be watched, or returns empty when the link isn't this platform's.
+   * Prices a pasted link once if it can be watched, else returns empty when the link isn't this platform's.
    *
    * @throws UnsupportedLinkException when the link is this platform's but can't be watched
    */

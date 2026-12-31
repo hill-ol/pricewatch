@@ -281,7 +281,7 @@ Errors use [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details, f
 
 ## Tests
 
-The backend has 188 tests, each at the level that fits what it checks:
+The backend has 208 tests, each at the level that fits what it checks:
 
 | Level | Covers |
 |-------|--------|

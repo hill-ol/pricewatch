@@ -165,17 +165,17 @@ class ShopifyPriceSourceTest {
   }
 
   @Test
-  void hostWithoutAStorefrontApiIsNotAShopifyStore() {
+  void hostWithoutAStorefrontApiStepsAside() {
     expectShopifyRequest().andRespond(withStatus(HttpStatus.NOT_FOUND));
 
-    assertResolveRejects("/products/blanket?variant=123", "isn't on a Shopify store");
+    assertThat(priceSource.resolve(link("/products/blanket?variant=123"))).isEmpty();
   }
 
   @Test
-  void hostAnsweringWithHtmlIsNotAShopifyStore() {
+  void hostAnsweringWithHtmlStepsAside() {
     expectShopifyRequest().andRespond(withSuccess("<html>Not here</html>", MediaType.TEXT_HTML));
 
-    assertResolveRejects("/products/blanket?variant=123", "isn't on a Shopify store");
+    assertThat(priceSource.resolve(link("/products/blanket?variant=123"))).isEmpty();
   }
 
   @Test

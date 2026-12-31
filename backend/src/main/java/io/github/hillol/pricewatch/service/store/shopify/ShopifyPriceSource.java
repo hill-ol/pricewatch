@@ -77,8 +77,7 @@ public class ShopifyPriceSource implements PriceSource {
           ? onlyVariant(link.storeDomain(), handle)
           : chosenVariant(link.storeDomain(), handle, variant));
     } catch (StoreRejectedException e) {
-      throw new UnsupportedLinkException(
-          "isn't on a Shopify store. PriceWatch only tracks Shopify stores for now.");
+      return Optional.empty();
     }
   }
 

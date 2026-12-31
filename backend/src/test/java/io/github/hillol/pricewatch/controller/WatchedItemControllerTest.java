@@ -169,14 +169,14 @@ class WatchedItemControllerTest {
   @Test
   void unsupportedLinkIsAFieldErrorOnProductUrl() throws Exception {
     when(products.resolve(anyString())).thenThrow(new UnsupportedLinkException(
-        "isn't a product page PriceWatch can track. It works with Shopify stores for now."));
+        "isn't a product page PriceWatch can track. It works with Shopify and WooCommerce stores."));
 
     postJson(VALID_ITEM)
         .andExpect(status().isBadRequest())
         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
         .andExpect(jsonPath("$.detail").value("Some fields are invalid."))
         .andExpect(jsonPath("$.errors.productUrl")
-            .value("isn't a product page PriceWatch can track. It works with Shopify stores for now."));
+            .value("isn't a product page PriceWatch can track. It works with Shopify and WooCommerce stores."));
 
     verifyNoInteractions(service);
   }

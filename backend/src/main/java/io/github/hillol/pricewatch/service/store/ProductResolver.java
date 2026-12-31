@@ -36,7 +36,7 @@ public class ProductResolver {
       }
     }
     throw new UnsupportedLinkException(
-        "isn't a product page PriceWatch can track. It works with Shopify stores for now.");
+        "isn't a product page PriceWatch can track. It works with Shopify and WooCommerce stores.");
   }
 
   private static StoreLink vet(String productUrl) {

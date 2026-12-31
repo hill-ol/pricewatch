@@ -68,7 +68,7 @@ class ProductResolverTest {
 
     assertThatThrownBy(() -> resolver.resolve(AMAZON_LINK))
         .isInstanceOf(UnsupportedLinkException.class)
-        .hasMessage("isn't a product page PriceWatch can track. It works with Shopify stores for now.");
+        .hasMessage("isn't a product page PriceWatch can track. It works with Shopify and WooCommerce stores.");
   }
 
   @Test
