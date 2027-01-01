@@ -72,6 +72,8 @@
             0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1
     );
     --duration-spring: 500ms;
+    /* One-time reveals, like the ruler and chart. */
+    --duration-story: 700ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -79,5 +81,6 @@
         --duration-enter: 0s;
         --duration-exit: 0s;
         --duration-spring: 0s;
+        --duration-story: 0s;
     }
 }
