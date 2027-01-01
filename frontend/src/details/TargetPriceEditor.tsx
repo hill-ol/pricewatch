@@ -6,6 +6,7 @@ import { money } from '../format'
 import { targetPriceError } from '../items/targetPrice'
 import { Button } from '../ui/Button'
 import { Input } from '../ui/Input'
+import { shake } from '../ui/motion'
 import { Notice } from '../ui/Notice'
 import './TargetPriceEditor.css'
 
@@ -22,6 +23,7 @@ function TargetPriceEditor({ value, onSave }: Props) {
     // Rule errors wait for the first Save, then follow the typing so they clear once fixed.
     const [attempted, setAttempted] = useState(false)
     const editButton = useRef<HTMLButtonElement>(null)
+    const input = useRef<HTMLInputElement>(null)
     const returnFocus = useRef(false)
     const errorId = useId()
 
@@ -51,7 +53,10 @@ function TargetPriceEditor({ value, onSave }: Props) {
     async function handleSubmit(event: FormEvent) {
         event.preventDefault()
         setAttempted(true)
-        if (targetPriceError(draft)) return
+        if (targetPriceError(draft)) {
+            shake(input.current)
+            return
+        }
         const parsed = Number(draft)
         if (parsed === value) {
             finishEditing()
@@ -101,6 +106,7 @@ function TargetPriceEditor({ value, onSave }: Props) {
             <div className="target-editor__row">
                 <span className="target-editor__currency">$</span>
                 <Input
+                    ref={input}
                     size="sm"
                     noSpinners
                     type="number"

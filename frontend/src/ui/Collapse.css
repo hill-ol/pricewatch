@@ -1,4 +1,4 @@
-/* Animating grid rows from 0fr to 1fr grows the box to its content's natural height, whatever it is. */
+/* Animating grid rows from 0fr to 1fr grows the box to its content's natural height */
 .collapse {
     display: grid;
     grid-template-rows: 1fr;

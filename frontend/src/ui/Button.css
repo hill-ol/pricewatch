@@ -28,8 +28,37 @@
     cursor: not-allowed;
 }
 
+/* Busy isn't unavailable, so no disabled dim. */
 .button[aria-busy='true'] {
+    position: relative;
+    opacity: 1;
     cursor: progress;
+}
+
+.button[aria-busy='true']::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, currentColor 18%, transparent), transparent)
+        0 0 / 200% 100% no-repeat;
+    animation: button-busy 1.2s ease-in-out infinite;
+}
+
+@keyframes button-busy {
+    from {
+        background-position: 150% 0;
+    }
+    to {
+        background-position: -50% 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .button[aria-busy='true']::before {
+        display: none;
+    }
 }
 
 /* --- Variants --- */

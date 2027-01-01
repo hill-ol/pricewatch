@@ -5,6 +5,7 @@ import { ApiError, describeError } from '../api'
 import { FeaturesContext } from '../account/features'
 import { Button } from '../ui/Button'
 import { Field } from '../ui/Field'
+import { shake } from '../ui/motion'
 import { Notice } from '../ui/Notice'
 import { FIELD_ORDER, nameFromUrl, validateNewItem } from './addItem'
 import type { NewItemErrors, NewItemField, NewItemForm } from './addItem'
@@ -38,6 +39,13 @@ function toFieldErrors(fieldErrors: Record<string, string>): NewItemErrors {
     return errors
 }
 
+function shakeInvalid(form: HTMLFormElement, errors: NewItemErrors) {
+    for (const field of FIELD_ORDER) {
+        const input = form.elements.namedItem(field)
+        if (errors[field] && input instanceof HTMLInputElement) shake(input)
+    }
+}
+
 function AddItemForm({ onAdd }: Props) {
     const { emailAlerts } = use(FeaturesContext)
     const [form, setForm] = useState(emptyForm)
@@ -66,13 +74,16 @@ function AddItemForm({ onAdd }: Props) {
 
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault()
+        // currentTarget is null after the await.
+        const formElement = event.currentTarget
         setFormError(null)
         const errors = validateNewItem(form)
         setFieldErrors(errors)
         const first = FIELD_ORDER.find((field) => errors[field])
         if (first) {
-            const input = event.currentTarget.elements.namedItem(first)
+            const input = formElement.elements.namedItem(first)
             if (input instanceof HTMLInputElement) input.focus()
+            shakeInvalid(formElement, errors)
             return
         }
         setSubmitting(true)
@@ -86,7 +97,9 @@ function AddItemForm({ onAdd }: Props) {
             setNameTyped(false)
         } catch (err) {
             if (err instanceof ApiError && Object.keys(err.fieldErrors).length > 0) {
-                setFieldErrors(toFieldErrors(err.fieldErrors))
+                const serverErrors = toFieldErrors(err.fieldErrors)
+                setFieldErrors(serverErrors)
+                shakeInvalid(formElement, serverErrors)
             } else {
                 setFormError(describeError(err, 'Could not add this item. Check the fields and try again.'))
             }
@@ -130,7 +143,7 @@ function AddItemForm({ onAdd }: Props) {
                 error={fieldErrors.targetPrice}
             />
             <Button type="submit" size="lg" className="add-bar__submit" disabled={submitting} busy={submitting}>
-                {submitting ? 'Adding...' : 'Watch'}
+                {submitting ? 'Adding…' : 'Watch'}
             </Button>
             {formError && (
                 <Notice tone="danger" variant="inline" className="add-bar__wide">

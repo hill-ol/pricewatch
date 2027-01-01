@@ -36,3 +36,21 @@ export function usePresence(open: boolean): { mounted: boolean; phase: PresenceP
 
     return { mounted, phase }
 }
+
+const SHAKE_MS = 320
+
+/** Shakes an element side to side */
+export function shake(element: Element | null) {
+    if (!element || prefersReducedMotion()) return
+    element.animate(
+        [
+            { translate: '0' },
+            { translate: '-4px' },
+            { translate: '4px' },
+            { translate: '-3px' },
+            { translate: '2px' },
+            { translate: '0' },
+        ],
+        { duration: SHAKE_MS, easing: 'ease-in-out' },
+    )
+}

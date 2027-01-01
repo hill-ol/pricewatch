@@ -4,7 +4,10 @@
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+}
+
+.promo-codes__item + .promo-codes__item .promo-codes__row {
+    margin-top: 6px;
 }
 
 /* Two lines, so it fits the narrow side column: code and source, then status. */
