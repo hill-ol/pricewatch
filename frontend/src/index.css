@@ -43,10 +43,12 @@ h3 {
     line-height: 1.2;
 }
 
-/* The page title is the only display-size heading, so it's the only Bodoni Moda text. */
+/* Every h1 is a nameplate (the masthead, the sign-in title), set in Bodoni Moda at display size. */
 h1 {
+    margin: 0;
     font-family: var(--font-heading);
-    font-size: var(--font-size-display);
+    font-size: var(--font-size-masthead);
     font-weight: var(--font-weight-display);
-    letter-spacing: var(--letter-spacing-display);
+    line-height: var(--line-height-masthead);
+    letter-spacing: var(--letter-spacing-masthead);
 }
