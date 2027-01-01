@@ -38,7 +38,8 @@
     font-weight: 600;
 }
 
-.masthead__deals {
+.masthead__deals,
+.masthead__since {
     color: var(--color-accent-text);
 }
 

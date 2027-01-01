@@ -6,14 +6,11 @@ export type WatchedItem = {
     storeDomain: string
     productRef: string
     targetPrice: number
-    /** The first price ever seen, where the ruler starts. Null before the first check. */
     firstPrice: number | null
     lastPrice: number | null
     alerted: boolean
-    /** Cheapest working discount code, and the price with it. Null when none works. */
     bestCode: string | null
     bestCodePrice: number | null
-    /** What you'd pay now: the price with the best code when lower, otherwise lastPrice. */
     effectivePrice: number | null
 }
 
@@ -28,7 +25,6 @@ export type StoreEmail = {
     address: string | null
     lastEmailAt: string | null
     lastSubject: string | null
-    /** Set while the latest email asks you to confirm. */
     confirmLink: string | null
 }
 
@@ -66,7 +62,7 @@ export type InviteStatus = 'OPEN' | 'USED' | 'EXPIRED'
 
 export type Invite = {
     id: number
-    /** Only this Google account can use the link; null means anyone with it. */
+    /** Only this Google account can use this account */
     email: string | null
     status: InviteStatus
     createdAt: string

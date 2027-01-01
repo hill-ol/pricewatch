@@ -3,7 +3,7 @@ import type { PricePoint } from '../types'
 import { dateTime, money } from '../format'
 import { Button } from '../ui/Button'
 import { Collapse } from '../ui/Collapse'
-import { priceMoves } from './priceHistory'
+import { priceMoves } from '../items/priceHistory'
 import './PriceChanges.css'
 
 const PREVIEW_COUNT = 5

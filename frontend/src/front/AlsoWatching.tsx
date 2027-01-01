@@ -14,8 +14,8 @@ function AlsoWatching({ items, onOpen }: Props) {
     if (items.length === 0) return null
 
     return (
-        <section className="also" aria-labelledby="also-title">
-            <h2 id="also-title" className="also__title">Also watching</h2>
+        <section className="side-section" aria-labelledby="also-title">
+            <h2 id="also-title" className="side-section__title">Also watching</h2>
             <ul className="also__list">
                 {items.map((item) => {
                     const price = currentPrice(item)

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { PointerEvent } from 'react'
 import type { PricePoint } from '../types'
 import { dateTime, money, shortDate, shortTime } from '../format'
-import { biggestDrop, priceMoves } from './priceHistory'
+import { biggestDrop, priceMoves } from '../items/priceHistory'
 import './PriceChart.css'
 
 type Props = {

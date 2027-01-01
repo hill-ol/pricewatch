@@ -6,31 +6,30 @@ import { FeaturesContext } from '../account/features'
 import { Button } from '../ui/Button'
 import { Field } from '../ui/Field'
 import { Notice } from '../ui/Notice'
+import { FIELD_ORDER, nameFromUrl, validateNewItem } from './addItem'
+import type { NewItemErrors, NewItemField, NewItemForm } from './addItem'
 import './AddItemForm.css'
 
 type Props = {
     onAdd: (item: NewItem) => Promise<void>
 }
 
-const emptyForm = {
-    name: '',
+const emptyForm: NewItemForm = {
     productUrl: '',
+    name: '',
     targetPrice: '',
 }
 
-type FormField = keyof typeof emptyForm
-type FieldErrors = Partial<Record<FormField, string>>
-
 // Where each server-side field error is shown, and what to call the field in the message.
-const SERVER_FIELDS: Record<string, { field: FormField; subject: string }> = {
+const SERVER_FIELDS: Record<string, { field: NewItemField; subject: string }> = {
     name: { field: 'name', subject: 'Product name' },
     productUrl: { field: 'productUrl', subject: 'Product URL' },
     targetPrice: { field: 'targetPrice', subject: 'Target price' },
 }
 
 /** Groups the server's field errors under the form field each belongs to, one line per message. */
-function toFieldErrors(fieldErrors: Record<string, string>): FieldErrors {
-    const errors: FieldErrors = {}
+function toFieldErrors(fieldErrors: Record<string, string>): NewItemErrors {
+    const errors: NewItemErrors = {}
     for (const [serverField, message] of Object.entries(fieldErrors)) {
         const target = SERVER_FIELDS[serverField] ?? { field: 'productUrl' as const, subject: serverField }
         const line = `${target.subject} ${message}`
@@ -42,21 +41,40 @@ function toFieldErrors(fieldErrors: Record<string, string>): FieldErrors {
 function AddItemForm({ onAdd }: Props) {
     const { emailAlerts } = use(FeaturesContext)
     const [form, setForm] = useState(emptyForm)
-    const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+    const [fieldErrors, setFieldErrors] = useState<NewItemErrors>({})
     // For problems that aren't about one field, e.g. the server being unreachable.
     const [formError, setFormError] = useState<string | null>(null)
     const [submitting, setSubmitting] = useState(false)
+    // Until the person types a name of their own, the name follows the link.
+    const [nameTyped, setNameTyped] = useState(false)
 
-    function update(field: FormField, value: string) {
+    function update(field: NewItemField, value: string) {
         setForm((prev) => ({ ...prev, [field]: value }))
         // Editing a field clears its error, so stale messages don't linger.
         setFieldErrors((prev) => ({ ...prev, [field]: undefined }))
     }
 
+    function updateLink(value: string) {
+        update('productUrl', value)
+        if (!nameTyped) update('name', nameFromUrl(value))
+    }
+
+    function updateName(value: string) {
+        update('name', value)
+        setNameTyped(value !== '')
+    }
+
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault()
-        setFieldErrors({})
         setFormError(null)
+        const errors = validateNewItem(form)
+        setFieldErrors(errors)
+        const first = FIELD_ORDER.find((field) => errors[field])
+        if (first) {
+            const input = event.currentTarget.elements.namedItem(first)
+            if (input instanceof HTMLInputElement) input.focus()
+            return
+        }
         setSubmitting(true)
         try {
             await onAdd({
@@ -65,6 +83,7 @@ function AddItemForm({ onAdd }: Props) {
                 targetPrice: Number(form.targetPrice),
             })
             setForm(emptyForm)
+            setNameTyped(false)
         } catch (err) {
             if (err instanceof ApiError && Object.keys(err.fieldErrors).length > 0) {
                 setFieldErrors(toFieldErrors(err.fieldErrors))
@@ -77,27 +96,30 @@ function AddItemForm({ onAdd }: Props) {
     }
 
     return (
-        <form className="add-bar" aria-label="Watch a new product" onSubmit={handleSubmit}>
+        <form className="add-bar" aria-label="Watch a new product" noValidate onSubmit={handleSubmit}>
             <Field
                 className="add-bar__url"
                 label="Product link"
+                name="productUrl"
                 required
                 type="url"
                 value={form.productUrl}
-                onChange={(e) => update('productUrl', e.target.value)}
+                onChange={(e) => updateLink(e.target.value)}
                 placeholder="https://store.com/products/..."
                 error={fieldErrors.productUrl}
             />
             <Field
                 label="Name"
+                name="name"
                 required
                 value={form.name}
-                onChange={(e) => update('name', e.target.value)}
+                onChange={(e) => updateName(e.target.value)}
                 placeholder="e.g. Wool Scarf"
                 error={fieldErrors.name}
             />
             <Field
                 label="Target price"
+                name="targetPrice"
                 required
                 type="number"
                 min="0.01"

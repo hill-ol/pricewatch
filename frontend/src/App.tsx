@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { Me, NewItem, WatchedItem } from './types'
 import { ApiError, createItem, deleteItem, getItems, updateTargetPrice } from './api'
 import { FeaturesContext, featuresFor } from './account/features'
@@ -9,6 +9,8 @@ import AlsoWatching from './front/AlsoWatching'
 import FrontPageSkeleton from './front/FrontPageSkeleton'
 import ItemDetails from './details/ItemDetails'
 import LeadStory from './front/LeadStory'
+import Notes from './front/Notes'
+import { recordVisit } from './front/lastVisit'
 import { isAtTarget, orderWatchlist } from './items/itemStatus'
 import { Button } from './ui/Button'
 import { Notice } from './ui/Notice'
@@ -25,19 +27,21 @@ function App({ me, onSignOut }: Props) {
     const [items, setItems] = useState<WatchedItem[]>([])
     const [status, setStatus] = useState<LoadStatus>('loading')
     const [selectedId, setSelectedId] = useState<number | null>(null)
+    const [sinceLastVisit, setSinceLastVisit] = useState<string | null>(null)
 
-    function loadItems() {
+    const loadItems = useCallback(() => {
         return getItems()
             .then((loaded) => {
                 setItems(loaded)
+                setSinceLastVisit(recordVisit(me.email, loaded))
                 setStatus('ready')
             })
             .catch(() => setStatus('error'))
-    }
+    }, [me.email])
 
     useEffect(() => {
         loadItems()
-    }, [])
+    }, [loadItems])
 
     function handleRetry() {
         setStatus('loading')
@@ -68,7 +72,8 @@ function App({ me, onSignOut }: Props) {
         setItems((prev) => prev.filter((item) => item.id !== id))
     }
 
-    const [lead, ...rest] = orderWatchlist(items)
+    const ordered = orderWatchlist(items)
+    const [lead, ...rest] = ordered
     const dealCount = items.filter(isAtTarget).length
     const selectedItem = items.find((item) => item.id === selectedId)
 
@@ -96,7 +101,10 @@ function App({ me, onSignOut }: Props) {
         return (
             <>
                 <LeadStory item={lead} onOpen={setSelectedId} />
-                <AlsoWatching items={rest} onOpen={setSelectedId} />
+                <aside className="front__side">
+                    <AlsoWatching items={rest} onOpen={setSelectedId} />
+                    <Notes items={ordered} onOpen={setSelectedId} />
+                </aside>
             </>
         )
     }
@@ -108,6 +116,7 @@ function App({ me, onSignOut }: Props) {
                 onSignOut={onSignOut}
                 dealCount={dealCount}
                 watchingCount={items.length}
+                sinceLastVisit={sinceLastVisit}
                 loading={status === 'loading'}
             />
             {me.demo && (

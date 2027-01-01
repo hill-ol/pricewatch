@@ -9,10 +9,12 @@ type Props = {
     onSignOut: () => Promise<void>
     dealCount: number
     watchingCount: number
+    /** e.g. "2 prices dropped since Tuesday." */
+    sinceLastVisit?: string | null
     loading?: boolean
 }
 
-function Header({ me, onSignOut, dealCount, watchingCount, loading = false }: Props) {
+function Header({ me, onSignOut, dealCount, watchingCount, sinceLastVisit, loading = false }: Props) {
     return (
         <header>
             <div className="topbar">
@@ -27,6 +29,7 @@ function Header({ me, onSignOut, dealCount, watchingCount, loading = false }: Pr
                         <Skeleton shape="line" width={220} height={23} />
                     ) : (
                         <span>
+                            {sinceLastVisit && <span className="masthead__since">{sinceLastVisit} </span>}
                             <strong className={dealCount > 0 ? 'masthead__deals' : undefined}>
                                 {dealCount} at or under target.
                             </strong>{' '}

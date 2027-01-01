@@ -20,7 +20,7 @@ import StoreEmails from './StoreEmails'
 import ProductLink from './ProductLink'
 import { productLabel, supportsCodes } from '../items/platform'
 import TargetPriceEditor from './TargetPriceEditor'
-import { extremes, priceMoves, trendTitle } from './priceHistory'
+import { extremes, priceMoves, trendTitle } from '../items/priceHistory'
 import './ItemDetails.css'
 
 type Props = {

@@ -34,7 +34,7 @@
     top: 2px;
     width: 2px;
     height: 20px;
-    background: var(--color-accent);
+    background: var(--color-text);
     transform: translateX(-50%);
 }
 
@@ -50,7 +50,8 @@
 }
 
 .target-ruler--deal .target-ruler__done,
-.target-ruler--deal .target-ruler__dot {
+.target-ruler--deal .target-ruler__dot,
+.target-ruler--deal .target-ruler__target {
     background: var(--color-accent);
 }
 
@@ -64,6 +65,10 @@
 .target-ruler__label--target {
     top: 0;
     font-weight: 600;
+    color: var(--color-text);
+}
+
+.target-ruler--deal .target-ruler__label--target {
     color: var(--color-accent-text);
 }
 
