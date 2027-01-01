@@ -40,9 +40,7 @@ function LeadStory({ item, onOpen }: Props) {
                 {usesCode(item) && item.lastPrice !== null && `. ${money.format(item.lastPrice)} without ${item.bestCode}.`}
             </p>
             <p className="lead__status">{statusLine(item)}</p>
-            {price !== null && (
-                <TargetRuler start={item.firstPrice ?? price} current={price} target={item.targetPrice} />
-            )}
+            {price !== null && <TargetRuler current={price} target={item.targetPrice} />}
             {deal && <BuyLink url={item.productUrl} code={usesCode(item) ? item.bestCode : null} className="lead__buy" />}
         </article>
     )
