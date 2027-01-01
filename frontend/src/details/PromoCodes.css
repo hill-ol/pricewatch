@@ -47,6 +47,28 @@
     grid-area: remove;
 }
 
+.promo-codes__trash {
+    transform-origin: 50% 100%;
+}
+
+@media (hover: hover) {
+    .promo-codes__remove:hover .promo-codes__trash {
+        animation: trash-rock var(--duration-spring) ease-in-out;
+    }
+}
+
+@keyframes trash-rock {
+    20% {
+        rotate: -10deg;
+    }
+    45% {
+        rotate: 7deg;
+    }
+    70% {
+        rotate: -3deg;
+    }
+}
+
 .promo-codes__row--valid .promo-codes__status {
     color: var(--color-text);
     font-weight: 600;

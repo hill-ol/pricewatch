@@ -30,10 +30,3 @@
         opacity: 0;
     }
 }
-
-@media (prefers-reduced-motion: reduce) {
-    .collapse--enter,
-    .collapse--exit {
-        animation: none;
-    }
-}

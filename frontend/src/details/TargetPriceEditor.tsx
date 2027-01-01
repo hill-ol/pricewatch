@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
 import { PencilSimpleIcon } from '@phosphor-icons/react'
 import { describeError } from '../api'
 import { money } from '../format'
+import { targetPriceError } from '../items/targetPrice'
 import { Button } from '../ui/Button'
 import { Input } from '../ui/Input'
 import { Notice } from '../ui/Notice'
@@ -18,34 +19,49 @@ function TargetPriceEditor({ value, onSave }: Props) {
     const [draft, setDraft] = useState('')
     const [saving, setSaving] = useState(false)
     const [error, setError] = useState<string | null>(null)
+    // Rule errors wait for the first Save, then follow the typing so they clear once fixed.
+    const [attempted, setAttempted] = useState(false)
+    const editButton = useRef<HTMLButtonElement>(null)
+    const returnFocus = useRef(false)
+    const errorId = useId()
 
-    const parsed = Number(draft)
-    const valid = draft.trim() !== '' && Number.isFinite(parsed) && parsed > 0
-    const unchanged = valid && parsed === value
+    const problem = attempted ? targetPriceError(draft) : null
+    const message = problem ?? error
+
+    // Leaving edit mode removes the focused control, so put focus back where the user started.
+    useEffect(() => {
+        if (editing || !returnFocus.current) return
+        returnFocus.current = false
+        editButton.current?.focus()
+    }, [editing])
 
     function startEditing() {
         setDraft(String(value))
         setError(null)
+        setAttempted(false)
         setEditing(true)
     }
 
-    function cancel() {
+    function finishEditing() {
+        returnFocus.current = true
         setEditing(false)
         setError(null)
     }
 
     async function handleSubmit(event: FormEvent) {
         event.preventDefault()
-        if (!valid) return
-        if (unchanged) {
-            cancel()
+        setAttempted(true)
+        if (targetPriceError(draft)) return
+        const parsed = Number(draft)
+        if (parsed === value) {
+            finishEditing()
             return
         }
         setSaving(true)
         setError(null)
         try {
             await onSave(parsed)
-            setEditing(false)
+            finishEditing()
         } catch (err) {
             setError(describeError(err, 'Could not save. Try again.', { targetPrice: 'Target' }))
         } finally {
@@ -58,7 +74,7 @@ function TargetPriceEditor({ value, onSave }: Props) {
             // Stop the surrounding <dialog> from treating Esc as "close modal".
             event.preventDefault()
             event.stopPropagation()
-            cancel()
+            finishEditing()
         }
     }
 
@@ -67,9 +83,11 @@ function TargetPriceEditor({ value, onSave }: Props) {
             <div className="target-editor">
                 <span className="target-editor__value">{money.format(value)}</span>
                 <Button
+                    ref={editButton}
                     variant="subtle"
                     size="xs"
-                    icon={<PencilSimpleIcon size={14} />}
+                    className="target-editor__edit"
+                    icon={<PencilSimpleIcon size={14} className="target-editor__pencil" />}
                     onClick={startEditing}
                     aria-label="Edit target price"
                 >
@@ -80,7 +98,7 @@ function TargetPriceEditor({ value, onSave }: Props) {
     }
 
     return (
-        <form className="target-editor target-editor--editing" onSubmit={handleSubmit}>
+        <form className="target-editor target-editor--editing" noValidate onSubmit={handleSubmit}>
             <div className="target-editor__row">
                 <span className="target-editor__currency">$</span>
                 <Input
@@ -94,7 +112,8 @@ function TargetPriceEditor({ value, onSave }: Props) {
                     onChange={(event) => setDraft(event.target.value)}
                     onKeyDown={handleKeyDown}
                     aria-label="New target price in USD"
-                    aria-invalid={!valid}
+                    aria-invalid={problem !== null}
+                    aria-describedby={message ? errorId : undefined}
                     disabled={saving}
                     autoFocus
                 />
@@ -104,7 +123,7 @@ function TargetPriceEditor({ value, onSave }: Props) {
                     type="submit"
                     variant="secondary"
                     size="xs"
-                    disabled={!valid || saving}
+                    disabled={saving}
                     busy={saving}
                     aria-label="Save target price"
                 >
@@ -113,16 +132,16 @@ function TargetPriceEditor({ value, onSave }: Props) {
                 <Button
                     variant="subtle"
                     size="xs"
-                    onClick={cancel}
+                    onClick={finishEditing}
                     disabled={saving}
                     aria-label="Cancel editing"
                 >
                     Cancel
                 </Button>
             </div>
-            {error && (
-                <Notice tone="danger" variant="inline">
-                    {error}
+            {message && (
+                <Notice id={errorId} tone="danger" variant="inline">
+                    {message}
                 </Notice>
             )}
         </form>

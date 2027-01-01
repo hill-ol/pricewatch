@@ -1,4 +1,4 @@
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react'
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode, Ref } from 'react'
 import './Button.css'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'subtle'
@@ -23,6 +23,7 @@ export type ButtonProps = CommonProps &
     Omit<ButtonHTMLAttributes<HTMLButtonElement>, keyof CommonProps> & {
         /** Shows a progress cursor and marks the button busy for screen readers, e.g. while saving. */
         busy?: boolean
+        ref?: Ref<HTMLButtonElement>
     }
 
 export function Button({

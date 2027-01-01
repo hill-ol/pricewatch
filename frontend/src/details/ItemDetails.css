@@ -1,6 +1,5 @@
 .details {
     width: min(1040px, calc(100vw - 32px));
-    /* Browsers cap dialogs at 100% - 6px - 2em by default. */
     max-width: calc(100vw - 32px);
     max-height: calc(100vh - 48px);
     padding: 0;
@@ -45,6 +44,16 @@
     gap: 10px;
     font-size: 13px;
     color: var(--color-text-muted);
+}
+
+.details__close-icon {
+    transition: rotate var(--duration-spring) var(--ease-spring);
+}
+
+@media (hover: hover) {
+    .details__close:hover .details__close-icon {
+        rotate: 90deg;
+    }
 }
 
 .details__columns {
@@ -148,12 +157,10 @@
     border-top: 1px solid var(--color-border);
 }
 
-/* The confirmation and any error span the column. */
 .details__confirm {
     align-self: stretch;
 }
 
-/* One column: the wrappers dissolve so the target can sit right under the price. */
 @media (max-width: 860px) {
     .details__columns {
         display: flex;
@@ -176,10 +183,8 @@
 }
 
 @media (max-width: 600px) {
-    /* Nearly full-screen on phones, leaving a sliver of backdrop so it still reads as a dialog. */
     .details {
         width: calc(100vw - 16px);
-        /* Browsers cap dialogs at 100% - 6px - 2em by default, which would undo the width above. */
         max-width: calc(100vw - 16px);
         max-height: calc(100dvh - 16px);
         border-radius: var(--radius-medium);
@@ -200,10 +205,6 @@
     border-radius: var(--radius-medium);
 }
 
-/* --- Opening and closing ---
- * Opening: the dialog rises and grows slightly into place while the backdrop fades in.
- * Closing (ItemDetails adds .details--closing, then closes when the exit finishes): the reverse, quicker.
- */
 .details[open] {
     animation: details-enter var(--duration-enter) var(--ease-out);
 }
@@ -243,12 +244,5 @@
 @keyframes backdrop-exit {
     to {
         opacity: 0;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .details[open],
-    .details[open]::backdrop {
-        animation: none;
     }
 }

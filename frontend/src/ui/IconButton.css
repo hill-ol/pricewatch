@@ -8,10 +8,10 @@
     background: transparent;
     border: none;
     cursor: pointer;
-    transition: background-color var(--duration-fast), color var(--duration-fast);
+    transition: background-color var(--duration-fast), color var(--duration-fast), scale var(--duration-fast) var(--ease-out);
 }
 
-.icon-button:hover:not(:disabled) {
+.icon-button:hover:not(:disabled, [aria-disabled='true']) {
     color: var(--color-text);
     background: var(--color-background-shade);
 }
@@ -21,7 +21,12 @@
     box-shadow: var(--focus-ring);
 }
 
-.icon-button:disabled {
+.icon-button:active:not(:disabled, [aria-disabled='true']) {
+    scale: 0.9;
+}
+
+/* aria-disabled looks the same but keeps focus, for a button that's busy while the user is on it. */
+.icon-button:is(:disabled, [aria-disabled='true']) {
     opacity: 0.5;
     cursor: not-allowed;
 }

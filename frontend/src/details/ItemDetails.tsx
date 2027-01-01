@@ -127,7 +127,7 @@ function ItemDetails({ item, onClose, onUpdateTarget, onItemChange, onRemove }: 
                         label="Close"
                         size="md"
                         className="details__close"
-                        icon={<XIcon size={18} />}
+                        icon={<XIcon size={18} className="details__close-icon" />}
                         onClick={close}
                     />
                 </header>

@@ -20,3 +20,15 @@
     overflow: hidden;
     text-overflow: ellipsis;
 }
+
+.copy-value__check {
+    animation: copy-check-pop var(--duration-spring) var(--ease-spring);
+}
+
+@keyframes copy-check-pop {
+    from {
+        opacity: 0;
+        scale: 0.5;
+        filter: blur(2px);
+    }
+}

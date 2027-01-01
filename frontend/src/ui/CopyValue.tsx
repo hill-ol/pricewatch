@@ -38,7 +38,7 @@ export function CopyValue({ value, truncate = false }: Props) {
             <Button
                 variant="secondary"
                 size="sm"
-                icon={copied ? <CheckIcon size={16} /> : <CopyIcon size={16} />}
+                icon={copied ? <CheckIcon size={16} className="copy-value__check" /> : <CopyIcon size={16} />}
                 onClick={copy}
             >
                 {copied ? 'Copied' : 'Copy'}

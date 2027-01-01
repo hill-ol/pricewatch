@@ -24,11 +24,8 @@ describe('validateNewItem', () => {
         }
     })
 
-    it('wants a positive price in dollars and cents', () => {
-        expect(validateNewItem({ ...valid, targetPrice: '0' }).targetPrice).toBe('Pick a price above $0.')
-        expect(validateNewItem({ ...valid, targetPrice: '-5' }).targetPrice).toBe('Pick a price above $0.')
+    it('checks the target price with the shared rule', () => {
         expect(validateNewItem({ ...valid, targetPrice: '45.999' }).targetPrice).toBe('Use dollars and cents, like 45.00.')
-        expect(validateNewItem({ ...valid, targetPrice: '45.5' })).toEqual({})
     })
 })
 

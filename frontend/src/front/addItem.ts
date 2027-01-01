@@ -1,3 +1,5 @@
+import { targetPriceError } from '../items/targetPrice'
+
 export type NewItemForm = {
     productUrl: string
     name: string
@@ -30,10 +32,8 @@ export function validateNewItem(form: NewItemForm): NewItemErrors {
     if (name === '') errors.name = "Give it a name you'll recognize."
     else if (name.length > 255) errors.name = 'Keep the name under 255 characters.'
 
-    const target = form.targetPrice.trim()
-    if (target === '') errors.targetPrice = "Enter the price you'd buy it at."
-    else if (!(Number(target) > 0)) errors.targetPrice = 'Pick a price above $0.'
-    else if (!/^\d*(\.\d{1,2})?$/.test(target)) errors.targetPrice = 'Use dollars and cents, like 45.00.'
+    const targetError = targetPriceError(form.targetPrice)
+    if (targetError) errors.targetPrice = targetError
     return errors
 }
 
