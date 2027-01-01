@@ -4,27 +4,24 @@ import { XIcon } from '@phosphor-icons/react'
 import type { PricePoint, WatchedItem } from '../types'
 import { describeError, getPriceHistory } from '../api'
 import { FeaturesContext } from '../account/features'
-import { dateTime, money, shopDomain, shortDate } from '../format'
-import { currentPrice, isAtTarget, statusLine, usesCode } from './itemStatus'
-import BuyLink from './BuyLink'
+import { money, shopDomain, shortDate } from '../format'
+import { currentPrice, isAtTarget, statusLine, usesCode } from '../items/itemStatus'
+import BuyLink from '../items/BuyLink'
 import { Button } from '../ui/Button'
-import { Collapse } from '../ui/Collapse'
 import { DisplayPrice } from '../ui/DisplayPrice'
 import { IconButton } from '../ui/IconButton'
 import { Notice } from '../ui/Notice'
 import { Skeleton } from '../ui/Skeleton'
 import { EXIT_DURATION_MS, prefersReducedMotion } from '../ui/motion'
+import PriceChanges from './PriceChanges'
 import PriceChart from './PriceChart'
 import PromoCodes from './PromoCodes'
 import StoreEmails from './StoreEmails'
 import ProductLink from './ProductLink'
-import { productLabel, supportsCodes } from './platform'
+import { productLabel, supportsCodes } from '../items/platform'
 import TargetPriceEditor from './TargetPriceEditor'
 import { extremes, priceMoves, trendTitle } from './priceHistory'
-import type { PriceMove } from './priceHistory'
 import './ItemDetails.css'
-
-const CHANGES_PREVIEW_COUNT = 5
 
 type Props = {
     item: WatchedItem
@@ -34,31 +31,11 @@ type Props = {
     onRemove: (id: number) => Promise<void>
 }
 
-type ChangeRow = {
-    at: string
-    price: number
-    note: string
-    drop: boolean
-}
-
-// Newest first, ending with the first check.
-function changeRows(points: PricePoint[], moves: PriceMove[]): ChangeRow[] {
-    if (points.length === 0) return []
-    const rows = moves.toReversed().map((move) => ({
-        at: move.at,
-        price: move.to,
-        note: `${move.to < move.from ? '−' : '+'}${money.format(Math.abs(move.to - move.from))}`,
-        drop: move.to < move.from,
-    }))
-    return [...rows, { at: points[0].checkedAt, price: points[0].price, note: 'Started tracking', drop: false }]
-}
-
 function ItemDetails({ item, onClose, onUpdateTarget, onItemChange, onRemove }: Props) {
     const { storeEmails } = use(FeaturesContext)
     const dialogRef = useRef<HTMLDialogElement>(null)
     const [points, setPoints] = useState<PricePoint[] | null>(null)
     const [failed, setFailed] = useState(false)
-    const [showAllChanges, setShowAllChanges] = useState(false)
     const [confirmingRemove, setConfirmingRemove] = useState(false)
     const [removing, setRemoving] = useState(false)
     const [removeError, setRemoveError] = useState<string | null>(null)
@@ -122,18 +99,8 @@ function ItemDetails({ item, onClose, onUpdateTarget, onItemChange, onRemove }: 
 
     const price = currentPrice(item)
     const loading = !failed && points === null
-    const moves = points ? priceMoves(points) : []
-    const lastMove = moves.at(-1)
+    const lastMove = points ? priceMoves(points).at(-1) : undefined
     const range = points ? extremes(points) : null
-    const changes = points ? changeRows(points, moves) : []
-    const hiddenChangeCount = changes.length - CHANGES_PREVIEW_COUNT
-    const renderChange = (row: ChangeRow) => (
-        <li key={row.at}>
-            <span className="details__change-date">{dateTime.format(new Date(row.at))}</span>
-            <span className="details__change-price">{money.format(row.price)}</span>
-            <span className={row.drop ? 'details__delta details__delta--down' : 'details__delta'}>{row.note}</span>
-        </li>
-    )
 
     return (
         <dialog
@@ -221,33 +188,7 @@ function ItemDetails({ item, onClose, onUpdateTarget, onItemChange, onRemove }: 
                     )}
                 </section>
 
-                {changes.length > 0 && (
-                    <section className="details__section">
-                        <h3>Price changes</h3>
-                        <ul className="details__changes">
-                            {changes.slice(0, CHANGES_PREVIEW_COUNT).map(renderChange)}
-                        </ul>
-                        <Collapse open={showAllChanges} className="details__more-collapse">
-                            <ul className="details__changes details__changes--more">
-                                {changes.slice(CHANGES_PREVIEW_COUNT).map(renderChange)}
-                            </ul>
-                        </Collapse>
-                        {hiddenChangeCount > 0 && (
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                className="details__show-all"
-                                onClick={() => setShowAllChanges((shown) => !shown)}
-                                aria-expanded={showAllChanges}
-                            >
-                                {showAllChanges ? 'Show fewer' : `Show all ${changes.length} changes`}
-                            </Button>
-                        )}
-                        {moves.length === 0 && (
-                            <p className="details__sub">Holding steady so far: no price changes since tracking started.</p>
-                        )}
-                    </section>
-                )}
+                {points && <PriceChanges points={points} />}
 
                 {storeEmails && supportsCodes(item) && <StoreEmails item={item} />}
 

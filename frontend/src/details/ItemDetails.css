@@ -122,50 +122,6 @@
     color: var(--color-text-muted);
 }
 
-.details__changes {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.details__changes li {
-    display: grid;
-    grid-template-columns: 1fr auto 130px;
-    align-items: center;
-    gap: 16px;
-    padding: 10px 0;
-    font-size: 14px;
-    border-bottom: 1px solid var(--color-border);
-}
-
-.details__changes li:last-child {
-    border-bottom: none;
-}
-
-.details__change-date {
-    color: var(--color-text-muted);
-}
-
-.details__change-price {
-    font-weight: 600;
-}
-
-.details__delta {
-    display: inline-flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 2px;
-    font-size: 13px;
-    color: var(--color-text-muted);
-}
-
-.details__delta--down {
-    color: var(--color-accent);
-    font-weight: 500;
-}
-
-
-
 .details__footer {
     display: flex;
     flex-wrap: wrap;
@@ -208,18 +164,6 @@
     .details__target {
         justify-items: start;
     }
-
-    .details__changes li {
-        grid-template-columns: 1fr auto;
-    }
-
-    .details__delta {
-        grid-column: 2;
-    }
-}
-
-.details__show-all {
-    align-self: center;
 }
 
 .details__chart-skeleton {
@@ -278,14 +222,4 @@
     .details[open]::backdrop {
         animation: none;
     }
-}
-
-/* The extra price changes expand under the first few. The section's 10px gap is cancelled so the
-   two lists read as one, and the top border restores the divider between them. */
-.details__more-collapse {
-    margin-top: -10px;
-}
-
-.details__changes--more {
-    border-top: 1px solid var(--color-border);
 }

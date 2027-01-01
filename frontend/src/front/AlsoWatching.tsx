@@ -2,7 +2,7 @@ import type { MouseEvent } from 'react'
 import type { WatchedItem } from '../types'
 import { shopDomain } from '../format'
 import { DisplayPrice } from '../ui/DisplayPrice'
-import { currentPrice, isAtTarget, statusLine } from './itemStatus'
+import { currentPrice, isAtTarget, statusLine } from '../items/itemStatus'
 import './AlsoWatching.css'
 
 type Props = {

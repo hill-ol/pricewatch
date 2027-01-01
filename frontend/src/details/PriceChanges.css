@@ -1,0 +1,62 @@
+.price-changes__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.price-changes__list li {
+    display: grid;
+    grid-template-columns: 1fr auto 130px;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 0;
+    font-size: 14px;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.price-changes__list li:last-child {
+    border-bottom: none;
+}
+
+.price-changes__date {
+    color: var(--color-text-muted);
+}
+
+.price-changes__price {
+    font-weight: 600;
+}
+
+.price-changes__delta {
+    justify-self: end;
+    font-size: 13px;
+    color: var(--color-text-muted);
+}
+
+.price-changes__delta--down {
+    color: var(--color-accent);
+    font-weight: 500;
+}
+
+/* The extra rows expand under the first few. The section's 10px gap is cancelled so the two lists
+   read as one, and the top border restores the divider between them. */
+.price-changes__more {
+    margin-top: -10px;
+}
+
+.price-changes__list--more {
+    border-top: 1px solid var(--color-border);
+}
+
+.price-changes__toggle {
+    align-self: center;
+}
+
+@media (max-width: 600px) {
+    .price-changes__list li {
+        grid-template-columns: 1fr auto;
+    }
+
+    .price-changes__delta {
+        grid-column: 2;
+    }
+}

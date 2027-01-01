@@ -329,8 +329,9 @@ backend/src/main/resources/db/migration/
 frontend/src/
   account/      sign-in screen, user menu, invite panel, what each account can use
   ui/           design tokens and the component library
-  items/        front page lead story and side column, details view, price chart, and the item status and price history logic
-  components/   masthead header and the add bar
+  front/        the front page: masthead, add bar, lead story and the "Also watching" column
+  details/      the details dialog: price chart, price history, discount codes, store emails and the target editor
+  items/        what both share: item status and ordering, store platforms, the Purchase button
   api.ts        every call to the backend, with typed errors
 Dockerfile      builds the frontend and backend into one image
 deploy/         production compose file, Caddy config and the deploy, backup and server setup scripts
