@@ -237,6 +237,15 @@ class WatchedItemControllerTest {
     verifyNoInteractions(service);
   }
 
+  @Test
+  void rejectsFractionsOfACentInTargetPrice() throws Exception {
+    postJson(VALID_ITEM.replace("100.00", "45.999"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors.targetPrice").value("must use dollars and cents, like 45.00"));
+
+    verifyNoInteractions(service);
+  }
+
   // --- GET /items/{id}/history ---
 
   @Test
@@ -280,6 +289,15 @@ class WatchedItemControllerTest {
     patchTarget(1L, "-5")
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.errors.targetPrice").value("must be greater than 0"));
+
+    verifyNoInteractions(service);
+  }
+
+  @Test
+  void rejectsFractionsOfACentOnUpdate() throws Exception {
+    patchTarget(1L, "45.999")
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors.targetPrice").value("must use dollars and cents, like 45.00"));
 
     verifyNoInteractions(service);
   }

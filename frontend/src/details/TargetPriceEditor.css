@@ -1,7 +1,10 @@
+/* Switching between "$350 ✏️" and the input fades the new state in, instead of snapping. React swaps
+   the element (a div and a form), so each state plays this as it appears. */
 .target-editor {
     display: flex;
     align-items: center;
     gap: 6px;
+    animation: target-editor-in var(--duration-enter) var(--ease-out);
 }
 
 .target-editor--editing {
@@ -44,13 +47,6 @@
 .target-editor__actions {
     display: flex;
     gap: 4px;
-}
-
-
-/* Switching between "$350 ✏️" and the input fades the new state in, instead of snapping. React swaps
-   the element (a div and a form), so each state plays this as it appears. */
-.target-editor {
-    animation: target-editor-in var(--duration-enter) var(--ease-out);
 }
 
 @keyframes target-editor-in {

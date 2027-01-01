@@ -71,9 +71,8 @@ function TargetPriceEditor({ value, onSave }: Props) {
 
     function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
         if (event.key === 'Escape') {
-            // Stop the surrounding <dialog> from treating Esc as "close modal".
+            // Cancelling the keydown stops the surrounding <dialog> from closing.
             event.preventDefault()
-            event.stopPropagation()
             finishEditing()
         }
     }
@@ -125,9 +124,14 @@ function TargetPriceEditor({ value, onSave }: Props) {
                     size="xs"
                     disabled={saving}
                     busy={saving}
-                    aria-label="Save target price"
                 >
-                    {saving ? 'Saving...' : 'Save'}
+                    {saving ? (
+                        'Saving…'
+                    ) : (
+                        <>
+                            Save<span className="visually-hidden"> target price</span>
+                        </>
+                    )}
                 </Button>
                 <Button
                     variant="subtle"

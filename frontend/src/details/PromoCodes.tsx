@@ -96,10 +96,9 @@ function PromoCodes({ item, onItemChange }: Props) {
     }
 
     function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-        // Esc clears the field instead of closing the surrounding <dialog>.
+        // Esc clears the field instead of closing the surrounding <dialog>. Cancelling the keydown is what stops the close.
         if (event.key === 'Escape' && draft !== '') {
             event.preventDefault()
-            event.stopPropagation()
             setDraft('')
             setAddError(null)
         }

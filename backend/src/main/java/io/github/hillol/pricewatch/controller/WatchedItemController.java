@@ -7,6 +7,7 @@ import io.github.hillol.pricewatch.service.WatchedItemService;
 import io.github.hillol.pricewatch.service.store.ProductResolver;
 import io.github.hillol.pricewatch.service.store.ResolvedProduct;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -77,6 +78,9 @@ public class WatchedItemController {
     service.delete(user.getUserId(), id);
   }
 
+  /** For @Digits(integer = 36, fraction = 2), which matches the target's numeric(38, 2) column. */
+  private static final String CENTS = "must use dollars and cents, like 45.00";
+
   /** Sizes match the columns, except productUrl, which is saved in its shorter clean form. Only http(s) links pass, which blocks "javascript:" links. */
   public record CreateItemRequest(
       @NotBlank
@@ -85,6 +89,7 @@ public class WatchedItemController {
 
       @NotNull
       @Positive
+      @Digits(integer = 36, fraction = 2, message = CENTS)
       BigDecimal targetPrice,
 
       @NotBlank
@@ -92,7 +97,8 @@ public class WatchedItemController {
       @Pattern(regexp = "https?://\\S+", message = "must be an http(s) URL")
       String productUrl) {}
 
-  public record UpdateTargetRequest(@NotNull @Positive BigDecimal targetPrice) {}
+  public record UpdateTargetRequest(
+      @NotNull @Positive @Digits(integer = 36, fraction = 2, message = CENTS) BigDecimal targetPrice) {}
 
   public record PricePoint(BigDecimal price, Instant checkedAt) {}
 }
