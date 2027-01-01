@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 
 /** Matches --duration-exit in tokens.css: how long leaving animations run before content is removed. */
 export const EXIT_DURATION_MS = 160
@@ -11,9 +11,10 @@ export type PresencePhase = 'enter' | 'exit'
 
 /**
  * Keeps content mounted while it animates out. When `open` turns false, `phase` becomes "exit"
- * and `mounted` stays true for EXIT_DURATION_MS (no wait with reduced motion), then turns false.
+ * and `mounted` stays true for EXIT_DURATION_MS (no wait with reduced motion), then turns false
+ * and `onExited` runs.
  */
-export function usePresence(open: boolean): { mounted: boolean; phase: PresencePhase } {
+export function usePresence(open: boolean, onExited?: () => void): { mounted: boolean; phase: PresencePhase } {
     const [mounted, setMounted] = useState(open)
     const [phase, setPhase] = useState<PresencePhase>('enter')
     // React to `open` changing while rendering, without an extra effect pass.
@@ -28,9 +29,14 @@ export function usePresence(open: boolean): { mounted: boolean; phase: PresenceP
         }
     }
 
+    const finishExit = useEffectEvent(() => {
+        setMounted(false)
+        onExited?.()
+    })
+
     useEffect(() => {
         if (phase !== 'exit') return
-        const timer = window.setTimeout(() => setMounted(false), prefersReducedMotion() ? 0 : EXIT_DURATION_MS)
+        const timer = window.setTimeout(() => finishExit(), prefersReducedMotion() ? 0 : EXIT_DURATION_MS)
         return () => window.clearTimeout(timer)
     }, [phase])
 

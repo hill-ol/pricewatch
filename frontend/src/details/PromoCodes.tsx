@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
 import { TrashIcon } from '@phosphor-icons/react'
 import type { PromoCode, PromoCodeStatus, WatchedItem } from '../types'
@@ -8,7 +8,6 @@ import { Button } from '../ui/Button'
 import { Collapse } from '../ui/Collapse'
 import { Field } from '../ui/Field'
 import { IconButton } from '../ui/IconButton'
-import { EXIT_DURATION_MS, prefersReducedMotion } from '../ui/motion'
 import { Notice } from '../ui/Notice'
 import { useLoad } from '../ui/useLoad'
 import './PromoCodes.css'
@@ -48,24 +47,19 @@ function PromoCodes({ item, onItemChange }: Props) {
     const [removeError, setRemoveError] = useState<string | null>(null)
     const listRef = useRef<HTMLUListElement>(null)
     const fieldRef = useRef<HTMLInputElement>(null)
-    const focusRowAfterRemove = useRef<number | null>(null)
 
-    useEffect(() => {
-        if (leavingId === null) return
-        const index = focusRowAfterRemove.current
-        if (index !== null) {
-            focusRowAfterRemove.current = null
-            const buttons = listRef.current?.querySelectorAll<HTMLButtonElement>('li:not([inert]) .promo-codes__remove') ?? []
-            const target = buttons[Math.min(index, buttons.length - 1)] ?? fieldRef.current
-            target?.focus()
-        }
-        const timer = window.setTimeout(() => {
-            setCodes((prev) => prev.filter((c) => c.id !== leavingId))
-            setLeavingId(null)
-            setRemovingId(null)
-        }, prefersReducedMotion() ? 0 : EXIT_DURATION_MS)
-        return () => window.clearTimeout(timer)
-    }, [leavingId, setCodes])
+    function focusInPlaceOf(index: number) {
+        const buttons = [...(listRef.current?.querySelectorAll<HTMLButtonElement>('.promo-codes__remove') ?? [])]
+        const others = buttons.filter((_, i) => i !== index)
+        const target = others[Math.min(index, others.length - 1)] ?? fieldRef.current
+        target?.focus()
+    }
+
+    function finishRemoving(id: number) {
+        setCodes((prev) => prev.filter((c) => c.id !== id))
+        setLeavingId(null)
+        setRemovingId(null)
+    }
 
     async function handleSubmit(event: FormEvent) {
         event.preventDefault()
@@ -95,7 +89,7 @@ function PromoCodes({ item, onItemChange }: Props) {
         setRemoveError(null)
         try {
             const updated = await deleteCode(item.id, code.id)
-            if (listRef.current?.contains(document.activeElement)) focusRowAfterRemove.current = index
+            if (listRef.current?.contains(document.activeElement)) focusInPlaceOf(index)
             onItemChange(updated)
             setLeavingId(code.id)
         } catch (err) {
@@ -125,7 +119,7 @@ function PromoCodes({ item, onItemChange }: Props) {
                 <ul className="promo-codes__list" ref={listRef}>
                     {codes.map((code, index) => (
                         <li key={code.id} className="promo-codes__item" inert={code.id === leavingId}>
-                            <Collapse open={code.id !== leavingId}>
+                            <Collapse open={code.id !== leavingId} onExited={() => finishRemoving(code.id)}>
                                 <div className={code.status === 'VALID' ? 'promo-codes__row promo-codes__row--valid' : 'promo-codes__row'}>
                                     <span className="promo-codes__code">{code.code}</span>
                                     <span className="promo-codes__status">{statusText(code)}</span>

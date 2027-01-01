@@ -12,7 +12,7 @@ import { DisplayPrice } from '../ui/DisplayPrice'
 import { IconButton } from '../ui/IconButton'
 import { Notice } from '../ui/Notice'
 import { Skeleton } from '../ui/Skeleton'
-import { EXIT_DURATION_MS, prefersReducedMotion } from '../ui/motion'
+import { usePresence } from '../ui/motion'
 import PriceChanges from './PriceChanges'
 import PriceChart from './PriceChart'
 import PromoCodes from './PromoCodes'
@@ -65,10 +65,8 @@ function ItemDetails({ item, onClose, onUpdateTarget, onItemChange, onRemove }: 
     }, [item.id])
 
     // Closing plays the exit animation first, then really closes the dialog (which unmounts it).
-    // A timer, not animationend, decides when: it still fires if the animation is skipped or throttled.
     const [closing, setClosing] = useState(false)
-    const closeTimer = useRef<number | undefined>(undefined)
-    useEffect(() => () => window.clearTimeout(closeTimer.current), [])
+    usePresence(!closing, finishClosing)
 
     // Close the dialog and tell the parent right away. The dialog's own "close" event can arrive
     // hundreds of milliseconds later, which would leave an invisible dialog mounted in the meantime.
@@ -79,12 +77,7 @@ function ItemDetails({ item, onClose, onUpdateTarget, onItemChange, onRemove }: 
 
     function close() {
         if (!dialogRef.current || closing) return
-        if (prefersReducedMotion()) {
-            finishClosing()
-            return
-        }
         setClosing(true)
-        closeTimer.current = window.setTimeout(finishClosing, EXIT_DURATION_MS)
     }
 
     function handleCancel(event: SyntheticEvent<HTMLDialogElement>) {
