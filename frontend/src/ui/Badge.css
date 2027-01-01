@@ -7,17 +7,17 @@
     border-radius: var(--radius-pill);
 }
 
-.badge--active {
+.badge--strong {
     --badge-tint: var(--color-text);
     --badge-ink: var(--color-surface);
 }
 
-.badge--pending {
-    --badge-tint: var(--color-status-pending-bg);
-    --badge-ink: var(--color-status-pending-text);
+.badge--neutral {
+    --badge-tint: var(--color-badge-background);
+    --badge-ink: var(--color-badge-text);
 }
 
-.badge--watching {
-    --badge-tint: var(--color-status-watching-bg);
-    --badge-ink: var(--color-status-watching-text);
+.badge--muted {
+    --badge-tint: var(--color-badge-background);
+    --badge-ink: var(--color-text-muted);
 }

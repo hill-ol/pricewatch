@@ -36,11 +36,9 @@
     --color-rule-strong: var(--color-text);
     --color-overlay: rgba(22, 24, 29, 0.45);
 
-    /* --- Statusr --- */
-    --color-status-pending-bg: #eeeeea;
-    --color-status-pending-text: #5d6270;
-    --color-status-watching-bg: #eeeeea;
-    --color-status-watching-text: #3d424c;
+    /* --- Badges --- */
+    --color-badge-background: #eeeeea;
+    --color-badge-text: #3d424c;
 
     /* --- Feedback --- */
     --color-danger-text: #a3202d;

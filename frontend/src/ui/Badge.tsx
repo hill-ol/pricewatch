@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import './Badge.css'
 
-/** active: needs attention · pending: not started yet · watching: in progress */
-export type BadgeTone = 'active' | 'pending' | 'watching'
+/** strong: the state that matters most · neutral: an ordinary state · muted: a finished or inactive one */
+export type BadgeTone = 'strong' | 'neutral' | 'muted'
 
 type Props = {
     tone: BadgeTone
