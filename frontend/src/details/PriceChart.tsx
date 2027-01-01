@@ -3,11 +3,14 @@ import type { PointerEvent } from 'react'
 import type { PricePoint } from '../types'
 import { dateTime, money, shortDate, shortTime } from '../format'
 import { biggestDrop, priceMoves } from '../items/priceHistory'
+import { spreadLabels } from './spreadLabels'
 import './PriceChart.css'
 
 type Props = {
     points: PricePoint[]
     targetPrice: number
+    /** Today's price with a discount code. History only has store prices. */
+    code?: { name: string; price: number }
 }
 
 const WIDTH = 600
@@ -27,13 +30,13 @@ function niceTicks(min: number, max: number, target = 4): number[] {
     return ticks
 }
 
-function PriceChart({ points, targetPrice }: Props) {
+function PriceChart({ points, targetPrice, code }: Props) {
     const [hovered, setHovered] = useState<number | null>(null)
 
     const times = points.map((p) => new Date(p.checkedAt).getTime())
     const prices = points.map((p) => p.price)
 
-    const low = Math.min(...prices, targetPrice)
+    const low = Math.min(...prices, targetPrice, code?.price ?? Infinity)
     const high = Math.max(...prices, targetPrice)
     const pad = (high - low) * 0.15 || high * 0.05 || 1
     const yMin = low - pad
@@ -60,10 +63,22 @@ function PriceChart({ points, targetPrice }: Props) {
     const xTicks = [t0, t0 + timeSpan / 2, tEnd]
     const formatTick = timeSpan < 1.5 * DAY_MS ? shortTime : shortDate
     const targetY = y(targetPrice)
-    // Each label sits on the far side from the other, so they never overlap.
-    const nowAbove = nowY <= targetY
-    const targetLabelY = nowAbove ? targetY + 16 : targetY - 6
-    const nowLabelY = nowAbove ? Math.max(nowY - 10, plotTop + 10) : Math.min(nowY + 20, plotBottom - 4)
+    const storeNow = points[points.length - 1].price
+    const codeY = code ? y(code.price) : null
+    // The price you'd pay: the code price when there is one.
+    const payY = codeY ?? nowY
+    const payAbove = payY <= targetY
+    // Start each label on the side away from the others, then spread any that still collide.
+    const [targetLabelY, payLabelY, storeLabelY] = spreadLabels(
+        [
+            payAbove ? targetY + 16 : targetY - 6,
+            code ? payY + 18 : payAbove ? payY - 10 : payY + 20,
+            ...(code ? [nowY - 10] : []),
+        ],
+        20,
+        plotTop + 10,
+        plotBottom - 4,
+    )
 
     function handlePointerMove(event: PointerEvent<SVGSVGElement>) {
         const rect = event.currentTarget.getBoundingClientRect()
@@ -86,7 +101,7 @@ function PriceChart({ points, targetPrice }: Props) {
                 onPointerMove={handlePointerMove}
                 onPointerLeave={() => setHovered(null)}
                 role="img"
-                aria-label={`Price history chart with ${points.length} checks`}
+                aria-label={`Price history chart with ${points.length} checks${code ? `. ${money.format(code.price)} today with ${code.name}` : ''}`}
             >
                 {yTicks.map((tick) => (
                     <g key={tick}>
@@ -123,8 +138,23 @@ function PriceChart({ points, targetPrice }: Props) {
                     />
                 )}
                 <circle className="price-chart__now" cx={nowX} cy={nowY} r={3.5} />
-                <text className="price-chart__now-label" x={nowX} y={nowLabelY} textAnchor="end">
-                    Now {money.format(points[points.length - 1].price)}
+                {code && codeY !== null && (
+                    <>
+                        <line className="price-chart__code-drop" x1={nowX} x2={nowX} y1={nowY} y2={codeY} />
+                        <circle
+                            className={code.price <= targetPrice ? 'price-chart__code price-chart__code--deal' : 'price-chart__code'}
+                            cx={nowX}
+                            cy={codeY}
+                            r={4.5}
+                        />
+                        <text className="price-chart__store-label" x={nowX} y={storeLabelY} textAnchor="end">
+                            Store {money.format(storeNow)}
+                        </text>
+                    </>
+                )}
+                <text className="price-chart__now-label" x={nowX} y={payLabelY} textAnchor="end">
+                    Now {money.format(code?.price ?? storeNow)}
+                    {code && ` with ${code.name}`}
                 </text>
                 <text className="price-chart__target-label" x={plotRight} y={targetLabelY} textAnchor="end">
                     Target {money.format(targetPrice)}

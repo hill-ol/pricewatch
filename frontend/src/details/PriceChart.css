@@ -49,6 +49,25 @@
     fill: var(--color-text);
 }
 
+.price-chart__code-drop {
+    stroke: var(--color-text-muted);
+    stroke-width: 1.5;
+    stroke-dasharray: 3 3;
+}
+
+.price-chart__code {
+    fill: var(--color-text);
+}
+
+.price-chart__code--deal {
+    fill: var(--color-accent);
+}
+
+.price-chart__store-label {
+    font-size: 12px;
+    fill: var(--color-text-muted);
+}
+
 .price-chart__now-label {
     font-size: 12px;
     font-weight: 600;
@@ -57,6 +76,7 @@
 
 /* A paper-colored outline keeps the labels readable where a line runs through them. */
 .price-chart__target-label,
+.price-chart__store-label,
 .price-chart__now-label {
     paint-order: stroke;
     stroke: var(--color-surface);
@@ -115,6 +135,7 @@
 
     .price-chart__axis,
     .price-chart__target-label,
+    .price-chart__store-label,
     .price-chart__now-label {
         font-size: 21px;
     }

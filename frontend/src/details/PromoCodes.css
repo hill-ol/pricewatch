@@ -7,10 +7,15 @@
     gap: 6px;
 }
 
+/* Two lines, so it fits the narrow side column: code and source, then status. */
 .promo-codes__row {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+        'code source remove'
+        'status status remove';
     align-items: center;
-    gap: 12px;
+    gap: 2px 10px;
     padding: 8px 8px 8px 14px;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-medium);
@@ -21,19 +26,25 @@
 }
 
 .promo-codes__code {
+    grid-area: code;
     font-weight: 600;
     letter-spacing: 0.02em;
 }
 
 .promo-codes__status {
-    flex: 1;
+    grid-area: status;
     font-size: 14px;
     color: var(--color-text-muted);
 }
 
 .promo-codes__source {
+    grid-area: source;
     font-size: 12px;
     color: var(--color-text-muted);
+}
+
+.promo-codes__remove {
+    grid-area: remove;
 }
 
 .promo-codes__row--valid .promo-codes__status {

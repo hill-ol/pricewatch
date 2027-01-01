@@ -91,6 +91,7 @@ function PromoCodes({ item, onItemChange }: Props) {
                             <IconButton
                                 label={`Remove code ${code.code}`}
                                 title="Remove"
+                                className="promo-codes__remove"
                                 icon={<TrashIcon size={16} />}
                                 onClick={() => handleRemove(code)}
                             />

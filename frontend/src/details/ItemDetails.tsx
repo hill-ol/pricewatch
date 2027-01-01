@@ -132,102 +132,115 @@ function ItemDetails({ item, onClose, onUpdateTarget, onItemChange, onRemove }: 
                     />
                 </header>
 
-                <section className="details__price" aria-label="Price">
-                    <div className="details__now">
-                        {price !== null && (
-                            <DisplayPrice
-                                value={price}
-                                className={isAtTarget(item) ? 'details__big details__big--deal' : 'details__big'}
+                <div className="details__columns">
+                    <div className="details__main">
+                        <section className="details__price" aria-label="Price">
+                            <div className="details__now">
+                                {price !== null && (
+                                    <DisplayPrice
+                                        value={price}
+                                        className={isAtTarget(item) ? 'details__big details__big--deal' : 'details__big'}
+                                    />
+                                )}
+                                {usesCode(item) && item.lastPrice !== null && (
+                                    <p className="details__note">{money.format(item.lastPrice)} without {item.bestCode}</p>
+                                )}
+                                {lastMove && (
+                                    <p className="details__note">
+                                        Was {money.format(lastMove.from)} until {shortDate.format(new Date(lastMove.at))}.
+                                    </p>
+                                )}
+                                <p className="details__status">{statusLine(item)}</p>
+                            </div>
+                        </section>
+
+                        <section className="details__section">
+                            <div className="details__section-heading">
+                                <h3>{points && points.length >= 2 ? trendTitle(points) : 'Price history'}</h3>
+                                {points && points.length > 0 && (
+                                    <span className="details__sub">
+                                        {points.length} {points.length === 1 ? 'check' : 'checks'}
+                                    </span>
+                                )}
+                            </div>
+                            {failed && <p className="details__empty">Couldn't load price history.</p>}
+                            {loading && (
+                                <div aria-busy="true">
+                                    <span className="visually-hidden" role="status">Loading price history…</span>
+                                    {/* Same proportions as PriceChart (600 × 220), so nothing jumps when it loads. */}
+                                    <Skeleton height="auto" className="details__chart-skeleton" />
+                                </div>
+                            )}
+                            {points && points.length < 2 && (
+                                <p className="details__empty">The chart fills in after a couple of price checks. Check back soon.</p>
+                            )}
+                            {points && points.length >= 2 && (
+                                <PriceChart
+                                    points={points}
+                                    targetPrice={item.targetPrice}
+                                    code={usesCode(item) && item.bestCode && price !== null ? { name: item.bestCode, price } : undefined}
+                                />
+                            )}
+                            {range && range.lowest.price !== range.highest.price && (
+                                <p className="details__sub">
+                                    Lowest {money.format(range.lowest.price)} on {shortDate.format(new Date(range.lowest.checkedAt))}.
+                                    Highest {money.format(range.highest.price)} on {shortDate.format(new Date(range.highest.checkedAt))}.
+                                </p>
+                            )}
+                        </section>
+
+                        {points && <PriceChanges points={points} />}
+                    </div>
+
+                    <aside className="details__side">
+                        <div className="details__target">
+                            <span className="details__label">Target</span>
+                            <TargetPriceEditor
+                                value={item.targetPrice}
+                                onSave={(newTarget) => onUpdateTarget(item.id, newTarget)}
                             />
-                        )}
-                        {usesCode(item) && item.lastPrice !== null && (
-                            <p className="details__note">{money.format(item.lastPrice)} without {item.bestCode}</p>
-                        )}
-                        {lastMove && (
-                            <p className="details__note">
-                                Was {money.format(lastMove.from)} until {shortDate.format(new Date(lastMove.at))}.
-                            </p>
-                        )}
-                        <p className="details__status">{statusLine(item)}</p>
-                    </div>
-                    <div className="details__target">
-                        <span className="details__label">Target</span>
-                        <TargetPriceEditor
-                            value={item.targetPrice}
-                            onSave={(newTarget) => onUpdateTarget(item.id, newTarget)}
-                        />
-                    </div>
-                </section>
-
-                <section className="details__section">
-                    <div className="details__section-heading">
-                        <h3>{points && points.length >= 2 ? trendTitle(points) : 'Price history'}</h3>
-                        {points && points.length > 0 && (
-                            <span className="details__sub">
-                                {points.length} {points.length === 1 ? 'check' : 'checks'}
-                            </span>
-                        )}
-                    </div>
-                    {failed && <p className="details__empty">Couldn't load price history.</p>}
-                    {loading && (
-                        <div aria-busy="true">
-                            <span className="visually-hidden" role="status">Loading price history…</span>
-                            {/* Same proportions as PriceChart (600 × 220), so nothing jumps when it loads. */}
-                            <Skeleton height="auto" className="details__chart-skeleton" />
                         </div>
-                    )}
-                    {points && points.length < 2 && (
-                        <p className="details__empty">The chart fills in after a couple of price checks. Check back soon.</p>
-                    )}
-                    {points && points.length >= 2 && <PriceChart points={points} targetPrice={item.targetPrice} />}
-                    {range && range.lowest.price !== range.highest.price && (
-                        <p className="details__sub">
-                            Lowest {money.format(range.lowest.price)} on {shortDate.format(new Date(range.lowest.checkedAt))}.
-                            Highest {money.format(range.highest.price)} on {shortDate.format(new Date(range.highest.checkedAt))}.
-                        </p>
-                    )}
-                </section>
 
-                {points && <PriceChanges points={points} />}
+                        {storeEmails && supportsCodes(item) && <StoreEmails item={item} />}
 
-                {storeEmails && supportsCodes(item) && <StoreEmails item={item} />}
+                        {supportsCodes(item) && <PromoCodes item={item} onItemChange={onItemChange} />}
 
-                {supportsCodes(item) && <PromoCodes item={item} onItemChange={onItemChange} />}
-
-                <footer className="details__footer">
-                    {confirmingRemove ? (
-                        <Notice
-                            tone="note"
-                            role="alertdialog"
-                            aria-label={`Confirm removing ${item.name}`}
-                            className="details__confirm"
-                            actions={
-                                <>
-                                    <Button variant="secondary" size="sm" onClick={() => setConfirmingRemove(false)} autoFocus>
-                                        Cancel
-                                    </Button>
-                                    <Button size="sm" busy={removing} onClick={remove}>
-                                        Remove
-                                    </Button>
-                                </>
-                            }
-                        >
-                            Remove this item? Its price history will be deleted too.
-                        </Notice>
-                    ) : (
-                        <Button variant="subtle" onClick={() => setConfirmingRemove(true)}>
-                            Remove from watchlist
-                        </Button>
-                    )}
-                    {isAtTarget(item) && (
-                        <BuyLink url={item.productUrl} code={usesCode(item) ? item.bestCode : null} />
-                    )}
-                    {removeError && (
-                        <Notice tone="danger" variant="inline" className="details__confirm">
-                            {removeError}
-                        </Notice>
-                    )}
-                </footer>
+                        <footer className="details__footer">
+                            {isAtTarget(item) && (
+                                <BuyLink url={item.productUrl} code={usesCode(item) ? item.bestCode : null} />
+                            )}
+                            {confirmingRemove ? (
+                                <Notice
+                                    tone="note"
+                                    role="alertdialog"
+                                    aria-label={`Confirm removing ${item.name}`}
+                                    className="details__confirm"
+                                    actions={
+                                        <>
+                                            <Button variant="secondary" size="sm" onClick={() => setConfirmingRemove(false)} autoFocus>
+                                                Cancel
+                                            </Button>
+                                            <Button size="sm" busy={removing} onClick={remove}>
+                                                Remove
+                                            </Button>
+                                        </>
+                                    }
+                                >
+                                    Remove this item? Its price history will be deleted too.
+                                </Notice>
+                            ) : (
+                                <Button variant="subtle" onClick={() => setConfirmingRemove(true)}>
+                                    Remove from watchlist
+                                </Button>
+                            )}
+                            {removeError && (
+                                <Notice tone="danger" variant="inline" className="details__confirm">
+                                    {removeError}
+                                </Notice>
+                            )}
+                        </footer>
+                    </aside>
+                </div>
             </div>
         </dialog>
     )
